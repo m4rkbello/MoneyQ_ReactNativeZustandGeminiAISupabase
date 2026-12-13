@@ -2,6 +2,7 @@ import { Pressable, ScrollView, Text } from "react-native";
 
 import { ModuleMenu } from "@/components/crud/ModuleMenu";
 import { useBrand } from "@/hooks/use-brand";
+import { googleSignOut } from "@/lib/google";
 import { supabase } from "@/lib/supabase";
 
 export default function More() {
@@ -10,7 +11,10 @@ export default function More() {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
       <ModuleMenu />
       <Pressable
-        onPress={() => supabase.auth.signOut()}
+        onPress={async () => {
+          await googleSignOut();
+          await supabase.auth.signOut();
+        }}
         style={{ alignItems: "center", padding: 14 }}
       >
         <Text style={{ color: c.error, fontWeight: "700" }}>Sign out</Text>
