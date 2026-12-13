@@ -1,6 +1,6 @@
 import {
-    GoogleSignin,
-    isSuccessResponse,
+  GoogleSignin,
+  isSuccessResponse,
 } from "@react-native-google-signin/google-signin";
 
 import { supabase } from "@/lib/supabase";
