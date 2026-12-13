@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Field, Screen, Submit } from "@/components/auth/form";
 import { ThemedText } from "@/components/themed-text";
+import { signInWithGoogle } from "@/lib/google";
 import { supabase } from "@/lib/supabase";
 
 export default function Register() {
@@ -36,6 +37,7 @@ export default function Register() {
             setMessage("Check your email to confirm, then log in.");
         }}
       />
+      <Submit outline label="Sign up with Google" onPress={signInWithGoogle} />
       <Link href="/login">
         <ThemedText type="linkPrimary">Back to log in</ThemedText>
       </Link>
