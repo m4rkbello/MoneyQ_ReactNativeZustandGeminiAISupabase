@@ -83,10 +83,14 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
 }
 
 export default function AppLayout() {
+  const c = useBrand();
   return (
     <Drawer
       drawerContent={(props) => <CustomDrawerContent {...props} />}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        drawerStyle: { backgroundColor: c.background },
+      }}
     >
       <Drawer.Screen name="(tabs)" options={{ title: "Dashboard" }} />
       <Drawer.Screen name="crud" options={{ title: "Manage data" }} />
