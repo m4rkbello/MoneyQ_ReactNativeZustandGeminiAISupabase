@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, Text } from "react-native";
 
 import { ModuleMenu } from "@/components/crud/ModuleMenu";
+import { contentWidth } from "@/constants/layout";
 import { useBrand } from "@/hooks/use-brand";
 import { googleSignOut } from "@/lib/google";
 import { supabase } from "@/lib/supabase";
@@ -8,7 +9,9 @@ import { supabase } from "@/lib/supabase";
 export default function More() {
   const c = useBrand();
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView
+      contentContainerStyle={[{ padding: 16, gap: 16 }, contentWidth]}
+    >
       <ModuleMenu />
       <Pressable
         onPress={async () => {
