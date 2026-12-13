@@ -27,6 +27,9 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: c.card },
         headerTintColor: c.text,
         sceneStyle: { backgroundColor: c.background },
+        tabBarActiveTintColor: c.link,
+        tabBarInactiveTintColor: c.placeholder,
+        tabBarStyle: { backgroundColor: c.card, borderTopColor: c.border },
       })}
     >
       <Tabs.Screen
