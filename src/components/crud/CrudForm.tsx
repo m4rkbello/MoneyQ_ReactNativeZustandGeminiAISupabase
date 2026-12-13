@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import { Submit } from "@/components/auth/form";
+import { contentWidth } from "@/constants/layout";
 import { useBrand } from "@/hooks/use-brand";
 import type { CrudModule, Values } from "@/modules/types";
 import { useRefs } from "@/stores";
@@ -124,7 +125,7 @@ export function CrudForm({ mod, id }: { mod: CrudModule; id: string }) {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 18 }}
+        contentContainerStyle={[{ padding: 16, gap: 18 }, contentWidth]}
         keyboardShouldPersistTaps="handled"
       >
         {mod.fields
