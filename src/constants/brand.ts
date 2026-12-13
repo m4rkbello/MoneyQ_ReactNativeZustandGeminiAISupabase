@@ -1,35 +1,33 @@
 export const Brand = {
-  orange: "#FFC067",
-  cyan: "#66F4FF",
-  sky: "#66C4FF",
-  slate: "#7D99AA",
+  cobalt: "#00539C",
+  apricot: "#EEA47F",
 };
 
 export const AuthColors = {
   light: {
-    background: "#F4FAFD",
+    background: "#FDF6F2", // warm off-white, apricot tint
     card: "#FFFFFF",
-    text: "#0B2533",
-    placeholder: Brand.slate,
-    border: Brand.slate,
-    focus: Brand.sky,
-    button: Brand.sky,
-    buttonText: "#0B2533",
-    link: "#1479B8", // darker sky blue so links are readable on light backgrounds
-    error: "#B45309",
-    accent: Brand.orange,
+    text: "#0A1F33",
+    placeholder: "#6B7C8C",
+    border: "#D5DDE6",
+    focus: Brand.cobalt,
+    button: Brand.cobalt,
+    buttonText: "#FFFFFF",
+    link: Brand.cobalt,
+    error: "#B42318", // red, so expenses don't look like the apricot accent
+    accent: "#C4663A", // darker apricot, readable on light
   },
   dark: {
-    background: "#0B1A24",
-    card: "#12293A",
-    text: "#EAF6FC",
-    placeholder: Brand.slate,
-    border: "#2B4558",
-    focus: Brand.cyan,
-    button: Brand.sky,
-    buttonText: "#0B2533",
-    link: Brand.cyan,
-    error: Brand.orange,
-    accent: Brand.orange,
+    background: "#07182A", // deep navy from cobalt
+    card: "#0E2740",
+    text: "#F3F6FA",
+    placeholder: "#8FA3B8",
+    border: "#25435F",
+    focus: Brand.apricot,
+    button: Brand.apricot, // cobalt is too dark on navy
+    buttonText: "#1A0F08",
+    link: Brand.apricot,
+    error: "#FF8A80",
+    accent: Brand.apricot,
   },
 };
