@@ -12,6 +12,7 @@ import {
 
 import { ListRow } from "@/components/crud/ListRow";
 import { SearchBar } from "@/components/crud/SearchBar";
+import { contentWidth } from "@/constants/layout";
 import { useBrand } from "@/hooks/use-brand";
 import { useDebounce } from "@/hooks/use-debounce";
 import type { CrudModule } from "@/modules/types";
@@ -106,7 +107,10 @@ export function CrudList({ mod }: { mod: CrudModule }) {
         <FlatList
           data={visible}
           keyExtractor={(r) => String(r[pk])}
-          contentContainerStyle={{ padding: 16, paddingBottom: 100, gap: 10 }}
+          contentContainerStyle={[
+            { padding: 16, paddingBottom: 100, gap: 10 },
+            contentWidth,
+          ]}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
