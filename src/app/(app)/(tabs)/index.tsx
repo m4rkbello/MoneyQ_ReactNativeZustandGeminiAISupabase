@@ -2,8 +2,10 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 
+import { contentWidth } from "@/constants/layout";
 import { useBrand } from "@/hooks/use-brand";
 import { supabase } from "@/lib/supabase";
+
 import { useAccounts, useTransactions } from "@/stores";
 import { formatMoney, todayLocal } from "@/utils/format";
 
@@ -166,7 +168,7 @@ export default function Dashboard() {
 
   return (
     <ScrollView
-      contentContainerStyle={{ padding: 16, gap: 14 }}
+      contentContainerStyle={[{ padding: 16, gap: 14 }, contentWidth]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
