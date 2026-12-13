@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
+import { contentWidth } from "@/constants/layout";
 import { useBrand } from "@/hooks/use-brand";
 import { supabase } from "@/lib/supabase";
 import { useAiInsights } from "@/stores";
@@ -44,7 +45,7 @@ export default function Insights() {
       <FlatList
         data={items}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: 16, gap: 10 }}
+        contentContainerStyle={[{ padding: 16, gap: 10 }, contentWidth]}
         onRefresh={() => useAiInsights.getState().fetch("refresh")}
         refreshing={false}
         ListEmptyComponent={
