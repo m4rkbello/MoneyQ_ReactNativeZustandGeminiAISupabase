@@ -80,9 +80,11 @@ export function Field(props: TextInputProps) {
 export function Submit({
   label,
   onPress,
+  outline,
 }: {
   label: string;
   onPress: () => Promise<void>;
+  outline?: boolean;
 }) {
   const c = useAuthColors();
   const [busy, setBusy] = useState(false);
@@ -100,6 +102,8 @@ export function Submit({
     }
   };
 
+  const textColor = outline ? c.text : c.buttonText;
+
   return (
     <View style={{ gap: 8 }}>
       {!!error && <Text style={{ color: c.error }}>{error}</Text>}
@@ -108,13 +112,18 @@ export function Submit({
         disabled={busy}
         style={({ pressed }) => [
           s.button,
-          { backgroundColor: c.button, opacity: pressed || busy ? 0.7 : 1 },
+          {
+            backgroundColor: outline ? "transparent" : c.button,
+            borderWidth: outline ? 1.5 : 0,
+            borderColor: c.border,
+            opacity: pressed || busy ? 0.7 : 1,
+          },
         ]}
       >
         {busy ? (
-          <ActivityIndicator color={c.buttonText} />
+          <ActivityIndicator color={textColor} />
         ) : (
-          <Text style={[s.buttonText, { color: c.buttonText }]}>{label}</Text>
+          <Text style={[s.buttonText, { color: textColor }]}>{label}</Text>
         )}
       </Pressable>
     </View>
