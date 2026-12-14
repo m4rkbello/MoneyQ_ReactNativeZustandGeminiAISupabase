@@ -1,33 +1,33 @@
 export const Brand = {
-  cobalt: "#00539C",
-  apricot: "#EEA47F",
+  aubergine: "#331B3F",
+  sage: "#ACC7B4",
 };
 
 export const AuthColors = {
   light: {
-    background: "#FDF6F2", // warm off-white, apricot tint
+    background: "#F3F8F4", // very light sage
     card: "#FFFFFF",
-    text: "#0A1F33",
-    placeholder: "#6B7C8C",
-    border: "#D5DDE6",
-    focus: Brand.cobalt,
-    button: Brand.cobalt,
-    buttonText: "#FFFFFF",
-    link: Brand.cobalt,
-    error: "#B42318", // red, so expenses don't look like the apricot accent
-    accent: "#C4663A", // darker apricot, readable on light
+    text: Brand.aubergine,
+    placeholder: "#6E5C78",
+    border: "#CFE0D4",
+    focus: Brand.aubergine,
+    button: Brand.aubergine,
+    buttonText: Brand.sage, // 8.45:1 contrast
+    link: Brand.aubergine,
+    error: "#B42318",
+    accent: "#5E3A70",
   },
   dark: {
-    background: "#07182A", // deep navy from cobalt
-    card: "#0E2740",
-    text: "#F3F6FA",
-    placeholder: "#8FA3B8",
-    border: "#25435F",
-    focus: Brand.apricot,
-    button: Brand.apricot, // cobalt is too dark on navy
-    buttonText: "#1A0F08",
-    link: Brand.apricot,
+    background: "#1F0F28", // deeper aubergine
+    card: Brand.aubergine,
+    text: "#EAF3EC",
+    placeholder: "#A894B3",
+    border: "#4A2D59",
+    focus: Brand.sage,
+    button: Brand.sage,
+    buttonText: Brand.aubergine,
+    link: Brand.sage,
     error: "#FF8A80",
-    accent: Brand.apricot,
+    accent: Brand.sage,
   },
 };
