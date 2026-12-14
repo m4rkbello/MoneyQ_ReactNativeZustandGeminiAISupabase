@@ -1,11 +1,66 @@
-import { type DrawerContentComponentProps } from "@react-navigation/drawer";
 import { router, usePathname } from "expo-router";
-import { Drawer } from "expo-router/drawer";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Drawer, type DrawerContentComponentProps } from "expo-router/drawer";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBrand } from "@/hooks/use-brand";
 import { CRUD_TABLES } from "@/lib/crud-tables";
+import { useAuth } from "@/stores/auth";
+
+function UserHeader() {
+  const c = useBrand();
+  const user = useAuth((s) => s.session?.user);
+  const meta = user?.user_metadata ?? {};
+  const name = String(meta.full_name ?? meta.name ?? user?.email ?? "Guest");
+  const avatar = meta.avatar_url ?? meta.picture;
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        padding: 20,
+      }}
+    >
+      {avatar ? (
+        <Image
+          source={{ uri: String(avatar) }}
+          style={{ width: 48, height: 48, borderRadius: 24 }}
+        />
+      ) : (
+        <View
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            backgroundColor: c.activeBg,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text
+            style={{ color: c.activeText, fontSize: 20, fontWeight: "700" }}
+          >
+            {name.charAt(0).toUpperCase()}
+          </Text>
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        <Text
+          numberOfLines={1}
+          style={{ color: c.text, fontSize: 16, fontWeight: "700" }}
+        >
+          {name}
+        </Text>
+        {!!user?.email && (
+          <Text numberOfLines={1} style={{ color: c.text, opacity: 0.7 }}>
+            {user.email}
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+}
 
 function Item({
   label,
@@ -20,16 +75,25 @@ function Item({
   return (
     <Pressable
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         marginHorizontal: 12,
         marginVertical: 2,
         paddingVertical: 12,
         paddingHorizontal: 16,
         borderRadius: 24,
-        backgroundColor: focused ? c.card : "transparent",
-      }}
+        backgroundColor: focused
+          ? c.activeBg
+          : pressed
+            ? c.card
+            : "transparent",
+      })}
     >
-      <Text style={{ color: c.text, fontWeight: focused ? "700" : "500" }}>
+      <Text
+        style={{
+          color: focused ? c.activeText : c.text,
+          fontWeight: focused ? "700" : "500",
+        }}
+      >
         {label}
       </Text>
     </Pressable>
@@ -45,17 +109,30 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
     props.navigation.closeDrawer();
     router.push(href as any);
   };
+  const on = (p: string) => pathname === p || pathname.startsWith(p + "/");
 
   return (
     <View
-      style={{ flex: 1, backgroundColor: c.background, paddingTop: insets.top }}
+      style={{ flex: 1, backgroundColor: c.drawer, paddingTop: insets.top }}
     >
+      <UserHeader />
       <ScrollView>
         <Item
           label="Dashboard"
           focused={pathname === "/" || pathname === "/index"}
           onPress={() => go("/")}
         />
+        <Item
+          label="Transactions"
+          focused={on("/transactions")}
+          onPress={() => go("/transactions")}
+        />
+        <Item
+          label="Insights"
+          focused={on("/insights")}
+          onPress={() => go("/insights")}
+        />
+
         <Text
           style={{
             marginTop: 16,
@@ -73,7 +150,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
           <Item
             key={t.slug}
             label={t.label}
-            focused={pathname === `/crud/${t.slug}`}
+            focused={on(`/crud/${t.slug}`)}
             onPress={() => go(`/crud/${t.slug}`)}
           />
         ))}
@@ -89,7 +166,7 @@ export default function AppLayout() {
       drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={{
         headerShown: false,
-        drawerStyle: { backgroundColor: c.background },
+        drawerStyle: { backgroundColor: c.drawer },
       }}
     >
       <Drawer.Screen name="(tabs)" options={{ title: "Dashboard" }} />
