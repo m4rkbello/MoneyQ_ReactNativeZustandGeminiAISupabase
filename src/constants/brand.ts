@@ -16,6 +16,9 @@ export const AuthColors = {
     link: Brand.aubergine,
     error: "#B42318",
     accent: "#5E3A70",
+    drawer: "#FFFFFF", // sidebar background
+    activeBg: "#DCEBE1", // selected item highlight
+    activeText: Brand.aubergine, // selected item text and icon
   },
   dark: {
     background: "#1F0F28", // deeper aubergine
@@ -29,5 +32,8 @@ export const AuthColors = {
     link: Brand.sage,
     error: "#FF8A80",
     accent: Brand.sage,
+    drawer: "#2A1634",
+    activeBg: "#4A2D59",
+    activeText: Brand.sage,
   },
 };
