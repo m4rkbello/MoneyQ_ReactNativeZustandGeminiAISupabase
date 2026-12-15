@@ -1,340 +1,271 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, Text, View } from "react-native";
 
-import { contentWidth } from "@/constants/layout";
-import { useBrand } from "@/hooks/use-brand";
+import { Bar, Chip, Glass, Line, Muted, Page, Title } from "@/components/glass";
+import { Brand, a } from "@/constants/brand";
 import { supabase } from "@/lib/supabase";
-
 import { useAccounts, useTransactions } from "@/stores";
-import { formatMoney, todayLocal } from "@/utils/format";
+import { useAuth } from "@/stores/auth";
+import { formatMoney } from "@/utils/format";
+import { PERIODS, rangeOf, type Period } from "@/utils/period";
+import { firstName } from "@/utils/user";
 
 type Row = Record<string, any>;
-
-function Card({ children }: { children: ReactNode }) {
-  const c = useBrand();
-  return (
-    <View
-      style={{
-        backgroundColor: c.card,
-        borderColor: c.border,
-        borderWidth: 1,
-        borderRadius: 16,
-        padding: 16,
-        gap: 10,
-      }}
-    >
-      {children}
-    </View>
-  );
-}
-
-function Title({ children }: { children: string }) {
-  const c = useBrand();
-  return (
-    <Text style={{ color: c.text, fontSize: 16, fontWeight: "700" }}>
-      {children}
-    </Text>
-  );
-}
-
-function Bar({ pct, color }: { pct: number; color: string }) {
-  const c = useBrand();
-  return (
-    <View style={{ height: 8, borderRadius: 4, backgroundColor: c.background }}>
-      <View
-        style={{
-          height: 8,
-          borderRadius: 4,
-          width: `${Math.min(Math.max(pct, 0), 1) * 100}%`,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
-}
-
-function Line({
-  left,
-  right,
-  rightColor,
-}: {
-  left: string;
-  right: string;
-  rightColor?: string;
-}) {
-  const c = useBrand();
-  return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-      <Text style={{ color: c.text }}>{left}</Text>
-      <Text style={{ color: rightColor ?? c.text, fontWeight: "600" }}>
-        {right}
-      </Text>
-    </View>
-  );
-}
-
-const num = (rows: Row[] | null, keys: string[]) =>
-  (rows ?? []).map((r) => {
-    const o = { ...r };
-    for (const k of keys) o[k] = Number(r[k]);
-    return o;
-  });
+const n = (v: unknown) => Number(v ?? 0);
 
 export default function Dashboard() {
-  const c = useBrand();
+  const user = useAuth((s) => s.session?.user);
   const tx = useTransactions((s) => s.items);
   const accountItems = useAccounts((s) => s.items);
 
+  const [period, setPeriod] = useState<Period>("month");
+  const [offset, setOffset] = useState(0);
+  const [report, setReport] = useState<Row>({});
   const [balances, setBalances] = useState<Row[]>([]);
-  const [summary, setSummary] = useState({ income: 0, expense: 0 });
   const [budgets, setBudgets] = useState<Row[]>([]);
-  const [spend, setSpend] = useState<Row[]>([]);
-  const [goals, setGoals] = useState<Row[]>([]);
   const [debts, setDebts] = useState<Row[]>([]);
   const [error, setError] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
+  const range = rangeOf(period, offset);
 
   const load = useCallback(async () => {
-    const month = todayLocal().slice(0, 7) + "-01";
-    const [b, s, bu, sp, g, d] = await Promise.all([
+    const [r, b, bu, d] = await Promise.all([
+      supabase.rpc("period_report", { p_from: range.from, p_to: range.to }),
       supabase
         .from("v_account_balances")
         .select("id, name, balance")
         .order("name"),
       supabase
-        .from("v_monthly_summary")
-        .select("income, expense")
-        .eq("month", month)
-        .maybeSingle(),
-      supabase
         .from("v_budget_status")
         .select("id, category, monthly_limit, spent"),
-      supabase
-        .from("v_category_spend")
-        .select("category, spent")
-        .eq("month", month)
-        .order("spent", { ascending: false })
-        .limit(5),
-      supabase.from("v_goal_progress").select("id, name, target, saved"),
       supabase
         .from("v_debt_status")
         .select("id, person, direction, remaining")
         .gt("remaining", 0),
     ]);
-    const err =
-      b.error || s.error || bu.error || sp.error || g.error || d.error;
-    setError(err ? err.message : "");
-    setBalances(num(b.data, ["balance"]));
-    setSummary({
-      income: Number(s.data?.income ?? 0),
-      expense: Number(s.data?.expense ?? 0),
-    });
-    setBudgets(num(bu.data, ["monthly_limit", "spent"]));
-    setSpend(num(sp.data, ["spent"]));
-    setGoals(num(g.data, ["target", "saved"]));
-    setDebts(num(d.data, ["remaining"]));
-  }, []);
+    const err = r.error || b.error || bu.error || d.error;
+    setError(err?.message ?? "");
+    setReport((r.data as Row) ?? {});
+    setBalances(b.data ?? []);
+    setBudgets(bu.data ?? []);
+    setDebts(d.data ?? []);
+  }, [range.from, range.to]);
 
   useEffect(() => {
     void useTransactions.getState().fetch("silent");
     void useAccounts.getState().fetch("silent");
   }, []);
-
-  // views don't push realtime events, so reload when the underlying data changes
   useEffect(() => {
     void load();
   }, [tx, accountItems, load]);
-  // goals/debts have no realtime, so also reload when the screen regains focus
   useFocusEffect(
     useCallback(() => {
       void load();
     }, [load]),
   );
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await Promise.all([
-      useTransactions.getState().fetch("silent"),
-      useAccounts.getState().fetch("silent"),
-      load(),
-    ]);
-    setRefreshing(false);
-  };
+  const income = n(report.income);
+  const expense = n(report.expense);
+  const net = income - expense;
+  const total = balances.reduce((s, b) => s + n(b.balance), 0);
+  const cats: Row[] = (report.by_category ?? []).slice(0, 6);
+  const maxCat = Math.max(1, ...cats.map((c) => n(c.spent)));
 
-  const total = balances.reduce((a, b) => a + b.balance, 0);
-  const net = summary.income - summary.expense;
-  const maxSpend = Math.max(1, ...spend.map((r) => r.spent));
+  // daily bars (monthly bars for year / all)
+  const grouped = new Map<string, number>();
+  for (const r of (report.by_day ?? []) as Row[]) {
+    const k =
+      period === "year" || period === "all"
+        ? String(r.day).slice(0, 7)
+        : String(r.day);
+    grouped.set(k, (grouped.get(k) ?? 0) + n(r.expense));
+  }
+  const bars = [...grouped.entries()].slice(-24);
+  const maxBar = Math.max(1, ...bars.map(([, v]) => v));
+
+  const go = (type?: string) =>
+    router.push({
+      pathname: "/transactions",
+      params: { ...(type ? { type } : {}), from: range.from, to: range.to },
+    });
 
   return (
-    <ScrollView
-      contentContainerStyle={[{ padding: 16, gap: 14 }, contentWidth]}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          tintColor={c.focus}
-        />
-      }
+    <Page
+      title={`Hi, ${firstName(user)}`}
+      subtitle="Here is your money at a glance"
+      onRefresh={async () => {
+        await Promise.all([
+          useTransactions.getState().fetch("silent"),
+          useAccounts.getState().fetch("silent"),
+          load(),
+        ]);
+      }}
     >
-      {!!error && <Text style={{ color: c.error }}>{error}</Text>}
+      {!!error && <Text style={{ color: "#FF8A80" }}>{error}</Text>}
 
-      <View
-        style={{ backgroundColor: c.button, borderRadius: 18, padding: 20 }}
-      >
-        <Text style={{ color: c.buttonText, opacity: 0.8 }}>Total balance</Text>
-        <Text style={{ color: c.buttonText, fontSize: 32, fontWeight: "800" }}>
+      <Glass>
+        <Muted>Total balance</Muted>
+        <Text style={{ color: Brand.sage, fontSize: 32, fontWeight: "800" }}>
           {formatMoney(total)}
         </Text>
+      </Glass>
+
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {PERIODS.map((p) => (
+          <Chip
+            key={p.key}
+            label={p.label}
+            active={p.key === period}
+            onPress={() => {
+              setPeriod(p.key);
+              setOffset(0);
+            }}
+          />
+        ))}
       </View>
 
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Card>
-            <Text style={{ color: c.placeholder }}>Income</Text>
-            <Text style={{ color: c.link, fontSize: 18, fontWeight: "700" }}>
-              {formatMoney(summary.income)}
-            </Text>
-          </Card>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Card>
-            <Text style={{ color: c.placeholder }}>Expenses</Text>
-            <Text style={{ color: c.error, fontSize: 18, fontWeight: "700" }}>
-              {formatMoney(summary.expense)}
-            </Text>
-          </Card>
-        </View>
-      </View>
-
-      <Card>
-        <Text style={{ color: c.placeholder }}>Net this month</Text>
-        <Text
+      {period !== "all" && (
+        <View
           style={{
-            color: net >= 0 ? c.link : c.error,
-            fontSize: 18,
-            fontWeight: "700",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
           }}
         >
-          {net >= 0 ? "+" : "−"}
-          {formatMoney(Math.abs(net))}
-        </Text>
-      </Card>
-
-      <Card>
-        <Title>Accounts</Title>
-        {!balances.length && (
-          <Text style={{ color: c.placeholder }}>
-            No accounts yet. Add one in the Accounts tab.
+          <Pressable onPress={() => setOffset(offset - 1)} hitSlop={12}>
+            <Ionicons name="chevron-back" size={22} color={Brand.sage} />
+          </Pressable>
+          <Text style={{ color: Brand.sage, fontWeight: "700" }}>
+            {range.label}
           </Text>
-        )}
-        {balances.map((a) => (
-          <Line key={a.id} left={a.name} right={formatMoney(a.balance)} />
-        ))}
-      </Card>
-
-      {!!spend.length && (
-        <Card>
-          <Title>Top spending this month</Title>
-          {spend.map((r, i) => (
-            <View key={i} style={{ gap: 4 }}>
-              <Line
-                left={r.category ?? "Uncategorized"}
-                right={formatMoney(r.spent)}
-              />
-              <Bar pct={r.spent / maxSpend} color={c.focus} />
-            </View>
-          ))}
-        </Card>
+          <Pressable
+            onPress={() => setOffset(Math.min(0, offset + 1))}
+            disabled={offset >= 0}
+            hitSlop={12}
+            style={{ opacity: offset >= 0 ? 0.3 : 1 }}
+          >
+            <Ionicons name="chevron-forward" size={22} color={Brand.sage} />
+          </Pressable>
+        </View>
       )}
 
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        <Glass
+          style={{ flexGrow: 1, flexBasis: 150 }}
+          onPress={() => go("income")}
+        >
+          <Muted>Income</Muted>
+          <Text style={{ color: Brand.sage, fontSize: 18, fontWeight: "700" }}>
+            +{formatMoney(income)}
+          </Text>
+        </Glass>
+        <Glass
+          style={{ flexGrow: 1, flexBasis: 150 }}
+          onPress={() => go("expense")}
+        >
+          <Muted>Expenses (tap to list)</Muted>
+          <Text style={{ color: Brand.sage, fontSize: 18, fontWeight: "700" }}>
+            −{formatMoney(expense)}
+          </Text>
+        </Glass>
+        <Glass style={{ flexGrow: 1, flexBasis: 150 }} onPress={() => go()}>
+          <Muted>Net</Muted>
+          <Text style={{ color: Brand.sage, fontSize: 18, fontWeight: "700" }}>
+            {net >= 0 ? "+" : "−"}
+            {formatMoney(Math.abs(net))}
+          </Text>
+        </Glass>
+      </View>
+
+      {bars.length > 1 && (
+        <Glass>
+          <Title>Spending trend</Title>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "flex-end",
+              gap: 3,
+              height: 90,
+            }}
+          >
+            {bars.map(([k, v]) => (
+              <View
+                key={k}
+                style={{
+                  flex: 1,
+                  height: Math.max(3, (v / maxBar) * 90),
+                  borderRadius: 3,
+                  backgroundColor: Brand.sage,
+                }}
+              />
+            ))}
+          </View>
+          <View
+            style={{ flexDirection: "row", justifyContent: "space-between" }}
+          >
+            <Text style={{ color: a(Brand.sage, 0.6), fontSize: 11 }}>
+              {bars[0][0]}
+            </Text>
+            <Text style={{ color: a(Brand.sage, 0.6), fontSize: 11 }}>
+              {bars[bars.length - 1][0]}
+            </Text>
+          </View>
+        </Glass>
+      )}
+
+      {!!cats.length && (
+        <Glass>
+          <Title>Top spending</Title>
+          {cats.map((c, i) => (
+            <View key={i} style={{ gap: 4 }}>
+              <Line left={c.category} right={formatMoney(n(c.spent))} />
+              <Bar pct={n(c.spent) / maxCat} />
+            </View>
+          ))}
+        </Glass>
+      )}
+
+      <Glass onPress={() => router.push("/crud/accounts")}>
+        <Title>Accounts</Title>
+        {!balances.length && <Muted>No accounts yet. Tap to add one.</Muted>}
+        {balances.map((b) => (
+          <Line key={b.id} left={b.name} right={formatMoney(n(b.balance))} />
+        ))}
+      </Glass>
+
       {!!budgets.length && (
-        <Card>
-          <Title>Budgets</Title>
+        <Glass onPress={() => router.push("/crud/budgets")}>
+          <Title>Budgets (this month)</Title>
           {budgets.map((b) => {
-            const over = b.spent > b.monthly_limit;
+            const spent = n(b.spent),
+              lim = n(b.monthly_limit);
             return (
               <View key={b.id} style={{ gap: 4 }}>
                 <Line
                   left={b.category}
-                  right={`${formatMoney(b.spent)} / ${formatMoney(b.monthly_limit)}`}
-                  rightColor={over ? c.error : c.placeholder}
+                  right={`${formatMoney(spent)} / ${formatMoney(lim)}`}
+                  danger={spent > lim}
                 />
-                <Bar
-                  pct={b.spent / b.monthly_limit}
-                  color={over ? c.error : c.focus}
-                />
+                <Bar pct={spent / lim} />
               </View>
             );
           })}
-        </Card>
-      )}
-
-      {!!goals.length && (
-        <Card>
-          <Title>Goals</Title>
-          {goals.map((g) => (
-            <View key={g.id} style={{ gap: 4 }}>
-              <Line
-                left={g.name}
-                right={`${formatMoney(g.saved)} / ${formatMoney(g.target)}`}
-                rightColor={c.placeholder}
-              />
-              <Bar pct={g.saved / g.target} color={c.link} />
-            </View>
-          ))}
-        </Card>
+        </Glass>
       )}
 
       {!!debts.length && (
-        <Card>
+        <Glass onPress={() => router.push("/crud/debts")}>
           <Title>Debts</Title>
           {debts.map((d) => (
             <Line
               key={d.id}
               left={`${d.direction === "i_owe" ? "I owe" : "Owes me"} · ${d.person}`}
-              right={formatMoney(d.remaining)}
-              rightColor={d.direction === "i_owe" ? c.error : c.link}
+              right={formatMoney(n(d.remaining))}
             />
           ))}
-        </Card>
+        </Glass>
       )}
-
-      <Card>
-        <Title>Recent transactions</Title>
-        {!tx.length && (
-          <Text style={{ color: c.placeholder }}>No transactions yet.</Text>
-        )}
-        {tx.slice(0, 8).map((t) => (
-          <View
-            key={t.id}
-            style={{ flexDirection: "row", justifyContent: "space-between" }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: c.text }} numberOfLines={1}>
-                {t.note || t.type}
-              </Text>
-              <Text style={{ color: c.placeholder, fontSize: 12 }}>
-                {t.occurred_on}
-              </Text>
-            </View>
-            <Text
-              style={{
-                fontWeight: "700",
-                color:
-                  t.type === "expense"
-                    ? c.error
-                    : t.type === "income"
-                      ? c.link
-                      : c.text,
-              }}
-            >
-              {t.type === "expense" ? "−" : t.type === "income" ? "+" : ""}
-              {formatMoney(t.amount)}
-            </Text>
-          </View>
-        ))}
-      </Card>
-    </ScrollView>
+    </Page>
   );
 }
