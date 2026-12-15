@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { View } from "react-native";
 
-import { Background } from "@/components/glass";
+import { Background } from "@/components/ui";
 
 export default function AppLayout() {
   return (
