@@ -15,6 +15,7 @@ export default function MoneyQAI() {
   const items = useAiInsights((s) => s.items);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [show, setShow] = useState(false);
 
   const generate = async () => {
     const last = items[0] ? Date.parse(items[0].created_at) : 0;
@@ -33,6 +34,7 @@ export default function MoneyQAI() {
         throw new Error(details);
       }
       await useAiInsights.getState().fetch("silent");
+      setShow(true);
     } catch (e: any) {
       const msg = String(e?.message ?? "");
       if (
@@ -76,7 +78,7 @@ export default function MoneyQAI() {
         <Text style={{ color: c.error, marginHorizontal: 16 }}>{error}</Text>
       )}
       <FlatList
-        data={items}
+        data={show ? items : []}
         keyExtractor={(i) => i.id}
         contentContainerStyle={[
           { padding: 16, paddingBottom: 130, gap: 10 },
@@ -86,14 +88,23 @@ export default function MoneyQAI() {
         refreshing={false}
         ListEmptyComponent={
           <Text style={{ color: c.placeholder, textAlign: "center" }}>
-            No insights yet. Tap the button above.
+            Tap the button above to generate fresh insights.
           </Text>
         }
         renderItem={({ item }) => (
           <Glass blur={false} contentStyle={{ gap: 4 }}>
-            <Text style={{ color: c.link, fontSize: 12, fontWeight: "700" }}>
-              {cap(item.kind).toUpperCase()}
-            </Text>
+            <View
+              style={{ flexDirection: "row", justifyContent: "space-between" }}
+            >
+              <Text style={{ color: c.link, fontSize: 12, fontWeight: "700" }}>
+                {cap(item.kind).toUpperCase()}
+              </Text>
+              {!!item.model && (
+                <Text style={{ color: c.placeholder, fontSize: 11 }}>
+                  {item.model}
+                </Text>
+              )}
+            </View>
             <Text style={{ color: c.text, fontWeight: "700", fontSize: 16 }}>
               {item.title}
             </Text>
