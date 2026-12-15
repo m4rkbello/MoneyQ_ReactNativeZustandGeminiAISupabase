@@ -1,23 +1,38 @@
-import { useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
+import EntityList from "@/components/EntityList";
+import { peso } from "@/lib/summary";
+import { transactionsService } from "@/services";
+import { Stack, useLocalSearchParams } from "expo-router";
 
-import { CrudList } from "@/components/crud/CrudList";
-import { transactionsModule } from "@/modules/transactions";
-import { useTransactions } from "@/stores";
+export default function Transactions() {
+  const { type } = useLocalSearchParams<{ type?: "income" | "expense" }>();
 
-export default function TransactionsScreen() {
-  const { type, from, to } = useLocalSearchParams<{
-    type?: string;
-    from?: string;
-    to?: string;
-  }>();
-  useEffect(() => {
-    if (!type && !from && !to) return;
-    useTransactions.getState().setFilters({
-      since: from?.startsWith("1900") ? "" : (from ?? ""),
-      until: to?.startsWith("2999") ? "" : (to ?? ""),
-      eq: type ? { type } : {},
-    });
-  }, [type, from, to]);
-  return <CrudList mod={transactionsModule} />;
+  const filters =
+    type === "income"
+      ? { type: ["income", "credit"] }
+      : type === "expense"
+        ? { type: ["expense", "debit"] }
+        : undefined;
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title:
+            type === "income"
+              ? "Credit (Income)"
+              : type === "expense"
+                ? "Debit (Expenses)"
+                : "Transactions",
+        }}
+      />
+      <EntityList
+        entity="transactions"
+        service={transactionsService}
+        filters={filters}
+        title={(t: any) => t.note || t.type}
+        subtitle={(t: any) => t.occurred_on}
+        right={(t: any) => peso(Number(t.amount))}
+      />
+    </>
+  );
 }
