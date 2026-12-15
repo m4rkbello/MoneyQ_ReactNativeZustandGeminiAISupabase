@@ -25,6 +25,7 @@ export const transactionsService = createService<
     { column: "created_at", ascending: false },
   ],
   searchColumns: ["note", "type"],
+  dateColumn: "occurred_on",
 });
 export const budgetsService = createService<T.Budget, T.BudgetInput>({
   table: "budgets",
@@ -34,6 +35,7 @@ export const recurringService = createService<T.Recurring, T.RecurringInput>({
   table: "recurring_transactions",
   order: { column: "next_run" },
   searchColumns: ["note", "type"],
+  dateColumn: "next_run",
 });
 export const goalsService = createService<T.Goal, T.GoalInput>({
   table: "goals",
@@ -46,6 +48,7 @@ export const goalContributionsService = createService<
 >({
   table: "goal_contributions",
   order: { column: "created_at", ascending: false },
+  dateColumn: "created_at",
 });
 export const debtsService = createService<T.Debt, T.DebtInput>({
   table: "debts",
@@ -58,11 +61,13 @@ export const debtPaymentsService = createService<
 >({
   table: "debt_payments",
   order: { column: "paid_on", ascending: false },
+  dateColumn: "paid_on",
 });
 export const aiInsightsService = createService<T.AiInsight, T.AiInsightInput>({
   table: "ai_insights",
   order: { column: "created_at", ascending: false },
   searchColumns: ["title", "summary", "kind"],
+  dateColumn: "created_at",
 });
 export const chatMessagesService = createService<
   T.ChatMessage,
@@ -71,6 +76,7 @@ export const chatMessagesService = createService<
   table: "chat_messages",
   order: { column: "created_at", ascending: false },
   searchColumns: ["content"],
+  dateColumn: "created_at",
 });
 export const pushTokensService = createService<T.PushToken, T.PushTokenInput>({
   table: "push_tokens",
