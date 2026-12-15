@@ -1,13 +1,24 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { contentWidth } from "@/constants/layout";
-import { useBrand } from "@/hooks/use-brand";
+import { Glass, Muted, Page } from "@/components/glass";
+import { Brand } from "@/constants/brand";
 import { supabase } from "@/lib/supabase";
 import { useAiInsights } from "@/stores";
+import { useAuth } from "@/stores/auth";
+import { firstName } from "@/utils/user";
+
+const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  spending: "cart-outline",
+  budget: "pie-chart-outline",
+  saving: "trending-up-outline",
+  debt: "card-outline",
+  tip: "bulb-outline",
+};
 
 export default function Insights() {
-  const c = useBrand();
+  const user = useAuth((s) => s.session?.user);
   const items = useAiInsights((s) => s.items);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -19,11 +30,9 @@ export default function Insights() {
       const { error } = await supabase.functions.invoke("generate-insights");
       if (error) {
         const res = (error as any).context;
-        const detail = res?.text
-          ? `${res.status}: ${await res.text()}`
-          : error.message;
-        console.log("Insights error", detail);
-        setError(detail);
+        setError(
+          res?.text ? `${res.status}: ${await res.text()}` : error.message,
+        );
         return;
       }
       await useAiInsights.getState().fetch("silent");
@@ -35,55 +44,50 @@ export default function Insights() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.background }}>
+    <Page
+      title="MoneyQ AI"
+      subtitle={`Hi ${firstName(user)}, let's look at your money together`}
+      onRefresh={() => useAiInsights.getState().fetch("refresh")}
+    >
       <Pressable
         onPress={generate}
         disabled={busy}
         style={{
-          margin: 16,
-          backgroundColor: c.button,
-          borderRadius: 12,
+          backgroundColor: Brand.sage,
+          borderRadius: 16,
           padding: 14,
           alignItems: "center",
           opacity: busy ? 0.6 : 1,
         }}
       >
-        <Text style={{ color: c.buttonText, fontWeight: "700" }}>
-          {busy ? "Analyzing…" : "Generate new insights"}
+        <Text style={{ color: Brand.aubergine, fontWeight: "800" }}>
+          {busy
+            ? "MoneyQ AI is thinking…"
+            : "✨ Ask MoneyQ AI for new insights"}
         </Text>
       </Pressable>
-      {!!error && (
-        <Text style={{ color: c.error, marginHorizontal: 16 }}>{error}</Text>
+
+      {!!error && <Text style={{ color: "#FF8A80" }}>{error}</Text>}
+      {!items.length && !error && (
+        <Muted>No insights yet. Tap the button above.</Muted>
       )}
-      <FlatList
-        data={items}
-        keyExtractor={(i) => i.id}
-        contentContainerStyle={[{ padding: 16, gap: 10 }, contentWidth]}
-        onRefresh={() => useAiInsights.getState().fetch("refresh")}
-        refreshing={false}
-        ListEmptyComponent={
-          <Text style={{ color: c.placeholder, textAlign: "center" }}>
-            No insights yet.
-          </Text>
-        }
-        renderItem={({ item }) => (
-          <View
-            style={{
-              backgroundColor: c.card,
-              borderColor: c.border,
-              borderWidth: 1,
-              borderRadius: 14,
-              padding: 14,
-              gap: 4,
-            }}
-          >
-            <Text style={{ color: c.text, fontWeight: "700" }}>
-              {item.title}
+
+      {items.map((i) => (
+        <Glass key={i.id}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Ionicons
+              name={ICONS[i.kind] ?? "sparkles-outline"}
+              size={18}
+              color={Brand.sage}
+            />
+            <Text style={{ color: Brand.sage, fontWeight: "700", flex: 1 }}>
+              {i.title}
             </Text>
-            <Text style={{ color: c.placeholder }}>{item.summary}</Text>
+            <Muted>{i.created_at.slice(0, 10)}</Muted>
           </View>
-        )}
-      />
-    </View>
+          <Muted>{i.summary}</Muted>
+        </Glass>
+      ))}
+    </Page>
   );
 }
