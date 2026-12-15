@@ -8,6 +8,7 @@ export interface ListParams {
   to?: number;
   dateFrom?: string; // e.g. "2026-12-01"
   dateTo?: string; // e.g. "2026-12-31"
+  filters?: Record<string, string | string[]>; // e.g. { type: ["income","credit"] }
 }
 
 export interface CrudService<Row, Input> {
@@ -45,6 +46,7 @@ export function createService<Row, Input>(o: Options): CrudService<Row, Input> {
       to = PAGE_SIZE - 1,
       dateFrom,
       dateTo,
+      filters,
     } = {}) {
       let q = supabase.from(o.table).select("*");
       const term = clean(search);
@@ -54,6 +56,11 @@ export function createService<Row, Input>(o: Options): CrudService<Row, Input> {
       if (o.dateColumn) {
         if (dateFrom) q = q.gte(o.dateColumn, dateFrom);
         if (dateTo) q = q.lte(o.dateColumn, dateTo);
+      }
+      if (filters) {
+        for (const [col, val] of Object.entries(filters)) {
+          q = Array.isArray(val) ? q.in(col, val) : q.eq(col, val);
+        }
       }
       for (const ord of orders)
         q = q.order(ord.column, { ascending: ord.ascending ?? true });
