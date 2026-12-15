@@ -11,7 +11,7 @@ export const aiInsightsModule = defineModule<AiInsight, AiInsightInput>({
   search: "server",
   searchPlaceholder: "Search insights",
   canCreate: false,
-  canEdit: false, // your backend writes these (user_id has no default)
+  canEdit: false,
   fields: [],
   rowTitle: (r) => r.title,
   rowSubtitle: (r) => `${cap(r.kind)} · ${r.summary}`,
