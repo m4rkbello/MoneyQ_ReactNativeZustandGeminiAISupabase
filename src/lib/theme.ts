@@ -1,0 +1,19 @@
+export const theme = {
+  // Ambergine (deep aubergine purples)
+  amber900: "#1A0A24",
+  amber800: "#2A1038",
+  amber700: "#3D1A52",
+  amber500: "#6B3A85",
+  amber300: "#C9A3DB", // light ambergine tint
+
+  // Sage (soft greens)
+  sage500: "#8FA383",
+  sage400: "#A9BB9C",
+  sage200: "#D3DECB",
+
+  text: "#F5F0F8",
+  textDim: "rgba(245,240,248,0.65)",
+
+  glass: "rgba(255,255,255,0.08)",
+  glassBorder: "rgba(255,255,255,0.18)",
+};
