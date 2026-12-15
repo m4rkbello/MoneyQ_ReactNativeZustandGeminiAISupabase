@@ -1,7 +1,7 @@
 import { router, type Href } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
-import { Glass } from "@/components/glass";
+import { Glass } from "@/components/ui";
 import { useBrand } from "@/hooks/use-brand";
 import { MODULE_LIST } from "@/modules";
 
