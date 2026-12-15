@@ -1,353 +1,153 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+// app/(tabs)/index.tsx  (or wherever your home screen is)
+import {
+  getPeriodSummary,
+  getSpendingProfile,
+  monthRange,
+  peso,
+  type PeriodSummary,
+} from "@/lib/summary";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
-import { Chip, Glass, ScreenHeader } from "@/components/glass";
-import { a, Brand } from "@/constants/brand";
-import { contentWidth } from "@/constants/layout";
-import { useBrand } from "@/hooks/use-brand";
-import { useFirstName } from "@/hooks/use-first-name";
-import { PERIODS, rangeOf, type Period } from "@/lib/period";
-import { supabase } from "@/lib/supabase";
-import { useAccounts, useTransactions } from "@/stores";
-import { formatMoney } from "@/utils/format";
+const empty: PeriodSummary = {
+  income: 0,
+  expense: 0,
+  net: 0,
+  count: 0,
+  savingsRate: 0,
+};
 
-type Row = Record<string, any>;
-const num = (rows: Row[] | null, keys: string[]) =>
-  (rows ?? []).map((r) => {
-    const o = { ...r };
-    for (const k of keys) o[k] = Number(r[k]);
-    return o;
-  });
-
-const Card = ({ children }: { children: ReactNode }) => (
-  <Glass>{children}</Glass>
-);
-
-function Title({ children }: { children: string }) {
-  const c = useBrand();
-  return (
-    <Text style={{ color: c.text, fontSize: 16, fontWeight: "700" }}>
-      {children}
-    </Text>
-  );
-}
-function Bar({ pct, color }: { pct: number; color: string }) {
-  return (
-    <View
-      style={{
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: a(Brand.sage, 0.15),
-      }}
-    >
-      <View
-        style={{
-          height: 8,
-          borderRadius: 4,
-          width: `${Math.min(Math.max(pct || 0, 0), 1) * 100}%`,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
-}
-function Line({
-  left,
-  right,
-  rightColor,
+function Card({
+  label,
+  value,
+  color,
+  href,
 }: {
-  left: string;
-  right: string;
-  rightColor?: string;
+  label: string;
+  value: string;
+  color?: string;
+  href: Href;
 }) {
-  const c = useBrand();
+  const router = useRouter();
   return (
-    <View
-      style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}
+    <Pressable
+      style={({ pressed }) => [s.card, pressed && { opacity: 0.6 }]}
+      onPress={() => router.push(href)}
     >
-      <Text style={{ color: c.text, flexShrink: 1 }} numberOfLines={1}>
-        {left}
-      </Text>
-      <Text style={{ color: rightColor ?? c.text, fontWeight: "600" }}>
-        {right}
-      </Text>
-    </View>
+      <Text style={s.cardLabel}>{label}</Text>
+      <Text style={[s.cardValue, color ? { color } : null]}>{value}</Text>
+    </Pressable>
   );
 }
 
 export default function Dashboard() {
-  const c = useBrand();
-  const name = useFirstName();
-  const tx = useTransactions((s) => s.items);
-  const accountItems = useAccounts((s) => s.items);
-
-  const [period, setPeriod] = useState<Period>("month");
-  const [balances, setBalances] = useState<Row[]>([]);
-  const [summary, setSummary] = useState({ income: 0, expense: 0 });
-  const [spend, setSpend] = useState<Row[]>([]);
-  const [budgets, setBudgets] = useState<Row[]>([]);
-  const [goals, setGoals] = useState<Row[]>([]);
-  const [debts, setDebts] = useState<Row[]>([]);
+  const [sum, setSum] = useState<PeriodSummary>(empty);
   const [error, setError] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    const r = rangeOf(period);
-    const args = { p_from: r.from || null, p_to: r.to || null };
-    const [b, s, sp, bu, g, d] = await Promise.all([
-      supabase
-        .from("v_account_balances")
-        .select("id, name, balance")
-        .order("name"),
-      supabase.rpc("period_summary", args).maybeSingle(),
-      supabase.rpc("period_category_spend", args),
-      supabase
-        .from("v_budget_status")
-        .select("id, category, monthly_limit, spent"),
-      supabase
-        .from("v_goal_progress")
-        .select("id, name, target, saved, due_on"),
-      supabase
-        .from("v_debt_status")
-        .select("id, person, direction, remaining")
-        .gt("remaining", 0),
-    ]);
-    const err =
-      b.error || s.error || sp.error || bu.error || g.error || d.error;
-    setError(err ? err.message : "");
-    setBalances(num(b.data, ["balance"]));
-    const sd = s.data as Row | null;
-    setSummary({
-      income: Number(sd?.income ?? 0),
-      expense: Number(sd?.expense ?? 0),
-    });
-    setSpend(num(sp.data as Row[] | null, ["spent"]));
-    setBudgets(num(bu.data, ["monthly_limit", "spent"]));
-    setGoals(num(g.data, ["target", "saved"]));
-    setDebts(num(d.data, ["remaining"]));
-  }, [period]);
-
-  useEffect(() => {
-    void useTransactions.getState().fetch("silent");
-    void useAccounts.getState().fetch("silent");
+    setLoading(true);
+    setError("");
+    try {
+      const { from, to } = monthRange();
+      setSum(await getPeriodSummary(from, to));
+    } catch (e: any) {
+      setError(e.message ?? "Failed to load summary");
+    } finally {
+      setLoading(false);
+    }
   }, []);
-  useEffect(() => {
-    void load();
-  }, [tx, accountItems, load]);
+
   useFocusEffect(
     useCallback(() => {
-      void load();
+      load();
     }, [load]),
   );
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await Promise.all([
-      useTransactions.getState().fetch("silent"),
-      useAccounts.getState().fetch("silent"),
-      load(),
-    ]);
-    setRefreshing(false);
-  };
-
-  const total = balances.reduce((s, x) => s + x.balance, 0);
-  const net = summary.income - summary.expense;
-  const maxSpend = Math.max(1, ...spend.map((r) => r.spent));
-  const label = PERIODS.find((p) => p.key === period)!.label.toLowerCase();
+  const profile = getSpendingProfile(sum);
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScreenHeader title="MoneyQ" subtitle={`Hello, ${name}`} />
-      <ScrollView
-        contentContainerStyle={[
-          { padding: 16, paddingBottom: 130, gap: 14 },
-          contentWidth,
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={c.focus}
-          />
-        }
-      >
-        {!!error && <Text style={{ color: c.error }}>{error}</Text>}
+    <ScrollView
+      style={s.wrap}
+      contentContainerStyle={{ padding: 16 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={loading}
+          onRefresh={load}
+          tintColor="#fff"
+        />
+      }
+    >
+      {!!error && <Text style={s.error}>{error}</Text>}
 
-        <Card>
-          <Text style={{ color: c.placeholder }}>Total balance</Text>
-          <Text style={{ color: c.text, fontSize: 32, fontWeight: "800" }}>
-            {formatMoney(total)}
-          </Text>
-        </Card>
+      <Text style={s.h}>This month</Text>
+      <View style={s.grid}>
+        <Card
+          label="Credit (Income)"
+          value={peso(sum.income)}
+          color="#22c55e"
+          href="/transactions?type=income"
+        />
+        <Card
+          label="Debit (Expenses)"
+          value={peso(sum.expense)}
+          color="#ef4444"
+          href="/transactions?type=expense"
+        />
+        <Card label="Net" value={peso(sum.net)} href="/transactions" />
+        <Card
+          label="Transactions"
+          value={String(sum.count)}
+          href="/transactions"
+        />
+      </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {PERIODS.map((p) => (
-            <Chip
-              key={p.key}
-              label={p.key === "day" ? "Today" : p.label}
-              active={period === p.key}
-              onPress={() => setPeriod(p.key)}
-            />
-          ))}
-        </ScrollView>
+      <Text style={s.h}>Manage</Text>
+      <View style={s.grid}>
+        <Card label="Accounts" value="View →" href="/accounts" />
+        <Card label="Budgets" value="View →" href="/budgets" />
+        <Card label="Goals" value="View →" href="/goals" />
+      </View>
 
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Card>
-              <Text style={{ color: c.placeholder }}>Income</Text>
-              <Text style={{ color: c.link, fontSize: 18, fontWeight: "700" }}>
-                {formatMoney(summary.income)}
-              </Text>
-            </Card>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Card>
-              <Text style={{ color: c.placeholder }}>Spent</Text>
-              <Text style={{ color: c.error, fontSize: 18, fontWeight: "700" }}>
-                {formatMoney(summary.expense)}
-              </Text>
-            </Card>
-          </View>
-        </View>
-
-        <Card>
-          <Text style={{ color: c.placeholder }}>Net ({label})</Text>
-          <Text
-            style={{
-              color: net >= 0 ? c.link : c.error,
-              fontSize: 18,
-              fontWeight: "700",
-            }}
-          >
-            {net >= 0 ? "+" : "−"}
-            {formatMoney(Math.abs(net))}
-          </Text>
-        </Card>
-
-        <Card>
-          <Title>Accounts</Title>
-          {!balances.length && (
-            <Text style={{ color: c.placeholder }}>
-              No accounts yet. Add one in the Accounts tab.
-            </Text>
-          )}
-          {balances.map((x) => (
-            <Line key={x.id} left={x.name} right={formatMoney(x.balance)} />
-          ))}
-        </Card>
-
-        {!!spend.length && (
-          <Card>
-            <Title>{`Top spending (${label})`}</Title>
-            {spend.map((r, i) => (
-              <View key={i} style={{ gap: 4 }}>
-                <Line left={r.category} right={formatMoney(r.spent)} />
-                <Bar pct={r.spent / maxSpend} color={c.focus} />
-              </View>
-            ))}
-          </Card>
-        )}
-
-        {!!budgets.length && (
-          <Card>
-            <Title>Budgets (this month)</Title>
-            {budgets.map((b) => {
-              const over = b.spent > b.monthly_limit;
-              return (
-                <View key={b.id} style={{ gap: 4 }}>
-                  <Line
-                    left={b.category}
-                    right={`${formatMoney(b.spent)} / ${formatMoney(b.monthly_limit)}`}
-                    rightColor={over ? c.error : c.placeholder}
-                  />
-                  <Bar
-                    pct={b.spent / b.monthly_limit}
-                    color={over ? c.error : c.focus}
-                  />
-                </View>
-              );
-            })}
-          </Card>
-        )}
-
-        {!!goals.length && (
-          <Card>
-            <Title>Goals</Title>
-            {goals.map((g) => {
-              const pct = g.target ? g.saved / g.target : 0;
-              return (
-                <View key={g.id} style={{ gap: 4 }}>
-                  <Line
-                    left={`${g.name}${pct >= 1 ? " ✓" : ""}`}
-                    right={`${Math.round(pct * 100)}% · ${formatMoney(g.saved)} / ${formatMoney(g.target)}`}
-                    rightColor={c.placeholder}
-                  />
-                  <Bar pct={pct} color={c.link} />
-                </View>
-              );
-            })}
-          </Card>
-        )}
-
-        {!!debts.length && (
-          <Card>
-            <Title>Debts</Title>
-            {debts.map((d) => (
-              <Line
-                key={d.id}
-                left={`${d.direction === "i_owe" ? "I owe" : "Owes me"} · ${d.person}`}
-                right={formatMoney(d.remaining)}
-                rightColor={d.direction === "i_owe" ? c.error : c.link}
-              />
-            ))}
-          </Card>
-        )}
-
-        <Card>
-          <Title>Recent transactions</Title>
-          {!tx.length && (
-            <Text style={{ color: c.placeholder }}>No transactions yet.</Text>
-          )}
-          {tx.slice(0, 8).map((t) => (
-            <View
-              key={t.id}
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                gap: 8,
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: c.text }} numberOfLines={1}>
-                  {t.note || t.type}
-                </Text>
-                <Text style={{ color: c.placeholder, fontSize: 12 }}>
-                  {t.occurred_on}
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontWeight: "700",
-                  color:
-                    t.type === "expense"
-                      ? c.error
-                      : t.type === "income"
-                        ? c.link
-                        : c.text,
-                }}
-              >
-                {t.type === "expense" ? "−" : t.type === "income" ? "+" : ""}
-                {formatMoney(t.amount)}
-              </Text>
-            </View>
-          ))}
-        </Card>
-      </ScrollView>
-    </View>
+      <Text style={s.h}>AI Insight</Text>
+      <View style={[s.insight, { borderColor: profile.color }]}>
+        <Text style={s.emoji}>{profile.emoji}</Text>
+        <Text style={[s.label, { color: profile.color }]}>{profile.label}</Text>
+        <Text style={s.msg}>{profile.message}</Text>
+      </View>
+    </ScrollView>
   );
 }
+
+const s = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: "#0f172a" },
+  h: { color: "#fff", fontSize: 18, fontWeight: "700", marginVertical: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  card: {
+    width: "48%",
+    backgroundColor: "#1e293b",
+    borderRadius: 14,
+    padding: 16,
+  },
+  cardLabel: { color: "#94a3b8", fontSize: 13 },
+  cardValue: { color: "#fff", fontSize: 20, fontWeight: "700", marginTop: 6 },
+  insight: {
+    backgroundColor: "#1e293b",
+    borderRadius: 14,
+    borderWidth: 2,
+    padding: 18,
+    alignItems: "center",
+  },
+  emoji: { fontSize: 40 },
+  label: { fontSize: 20, fontWeight: "800", marginTop: 6 },
+  msg: { color: "#cbd5e1", textAlign: "center", marginTop: 8, lineHeight: 20 },
+  error: { color: "#f87171", marginBottom: 8 },
+});
