@@ -4,6 +4,7 @@ import { Tabs } from "expo-router";
 import { StyleSheet } from "react-native";
 
 import { Brand, a } from "@/constants/brand";
+import { usePushToken } from "@/hooks/use-push-token";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useAuth } from "@/stores/auth";
 
@@ -16,13 +17,15 @@ const icon =
 export default function TabsLayout() {
   const uid = useAuth((s) => s.session?.user.id);
   useRealtime(uid);
+  usePushToken(uid);
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: "transparent" },
         tabBarActiveTintColor: Brand.sage,
-        tabBarInactiveTintColor: a(Brand.sage, 0.55),
+        tabBarInactiveTintColor: a(Brand.sage, 0.5),
         tabBarStyle: {
           position: "absolute",
           backgroundColor: "transparent",
@@ -31,7 +34,7 @@ export default function TabsLayout() {
         },
         tabBarBackground: () => (
           <BlurView
-            intensity={50}
+            intensity={40}
             tint="dark"
             style={StyleSheet.absoluteFill}
           />
@@ -44,11 +47,11 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="transactions"
-        options={{ title: "Activity", tabBarIcon: icon("swap-vertical") }}
+        options={{ title: "Transactions", tabBarIcon: icon("swap-vertical") }}
       />
       <Tabs.Screen
-        name="goals"
-        options={{ title: "Goals", tabBarIcon: icon("flag") }}
+        name="accounts"
+        options={{ title: "Accounts", tabBarIcon: icon("wallet") }}
       />
       <Tabs.Screen
         name="insights"
