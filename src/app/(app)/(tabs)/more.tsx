@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ModuleMenu } from "@/components/crud/ModuleMenu";
@@ -28,6 +29,14 @@ export default function More() {
           <Text style={{ color: c.placeholder }}>{user?.email}</Text>
         </Glass>
         <ModuleMenu />
+        <Glass onPress={() => router.push("/history")}>
+          <Text style={{ color: c.text, fontSize: 16, fontWeight: "600" }}>
+            History
+          </Text>
+          <Text style={{ color: c.placeholder, fontSize: 13 }}>
+            Recent activity log
+          </Text>
+        </Glass>
         <Pressable
           onPress={async () => {
             await googleSignOut();
