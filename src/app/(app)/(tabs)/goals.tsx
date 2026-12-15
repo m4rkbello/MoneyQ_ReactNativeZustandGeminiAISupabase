@@ -2,7 +2,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 
-import { Bar, Chip, Glass, Muted, Page, Title } from "@/components/glass";
+import { Bar, Chip, Glass, Muted, Page, Title } from "@/components/ui";
 import { Brand } from "@/constants/brand";
 import { supabase } from "@/lib/supabase";
 import { formatMoney, todayLocal } from "@/utils/format";
