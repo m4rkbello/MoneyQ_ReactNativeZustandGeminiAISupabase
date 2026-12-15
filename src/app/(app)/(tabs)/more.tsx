@@ -1,17 +1,23 @@
-import { Pressable, ScrollView, Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
 import { ModuleMenu } from "@/components/crud/ModuleMenu";
-import { contentWidth } from "@/constants/layout";
-import { useBrand } from "@/hooks/use-brand";
+import { Glass, Muted, Page } from "@/components/glass";
+import { Brand } from "@/constants/brand";
 import { googleSignOut } from "@/lib/google";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/stores/auth";
+import { firstName } from "@/utils/";
 
 export default function More() {
-  const c = useBrand();
+  const user = useAuth((s) => s.session?.user);
   return (
-    <ScrollView
-      contentContainerStyle={[{ padding: 16, gap: 16 }, contentWidth]}
-    >
+    <Page title="More" subtitle="Manage your data">
+      <Glass>
+        <Text style={{ color: Brand.sage, fontSize: 18, fontWeight: "700" }}>
+          {firstName(user)}
+        </Text>
+        <Muted>{user?.email ?? ""}</Muted>
+      </Glass>
       <ModuleMenu />
       <Pressable
         onPress={async () => {
@@ -20,8 +26,8 @@ export default function More() {
         }}
         style={{ alignItems: "center", padding: 14 }}
       >
-        <Text style={{ color: c.error, fontWeight: "700" }}>Sign out</Text>
+        <Text style={{ color: "#FF8A80", fontWeight: "700" }}>Sign out</Text>
       </Pressable>
-    </ScrollView>
+    </Page>
   );
 }
