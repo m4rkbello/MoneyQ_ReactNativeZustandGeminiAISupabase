@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ModuleMenu } from "@/components/crud/ModuleMenu";
-import { Glass, ScreenHeader } from "@/components/glass";
+import { Glass, ScreenHeader } from "@/components/ui";
 import { contentWidth } from "@/constants/layout";
 import { useBrand } from "@/hooks/use-brand";
 import { googleSignOut } from "@/lib/google";
