@@ -6,6 +6,8 @@ export interface ListParams {
   search?: string;
   from?: number;
   to?: number;
+  dateFrom?: string; // e.g. "2026-12-01"
+  dateTo?: string; // e.g. "2026-12-31"
 }
 
 export interface CrudService<Row, Input> {
@@ -23,6 +25,7 @@ interface Options {
   pk?: string;
   order: Order | Order[];
   searchColumns?: string[]; // text columns only (ilike)
+  dateColumn?: string; // column used for date-range filtering
 }
 
 // Characters that would break PostgREST's or() filter syntax.
@@ -36,11 +39,21 @@ export function createService<Row, Input>(o: Options): CrudService<Row, Input> {
     table: o.table,
     pk,
 
-    async list({ search = "", from = 0, to = PAGE_SIZE - 1 } = {}) {
+    async list({
+      search = "",
+      from = 0,
+      to = PAGE_SIZE - 1,
+      dateFrom,
+      dateTo,
+    } = {}) {
       let q = supabase.from(o.table).select("*");
       const term = clean(search);
       if (term && o.searchColumns?.length) {
         q = q.or(o.searchColumns.map((c) => `${c}.ilike.%${term}%`).join(","));
+      }
+      if (o.dateColumn) {
+        if (dateFrom) q = q.gte(o.dateColumn, dateFrom);
+        if (dateTo) q = q.lte(o.dateColumn, dateTo);
       }
       for (const ord of orders)
         q = q.order(ord.column, { ascending: ord.ascending ?? true });
