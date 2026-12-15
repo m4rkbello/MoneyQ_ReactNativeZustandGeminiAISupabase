@@ -1,6 +1,13 @@
-import { CrudList } from "@/components/crud/CrudList";
-import { accountsModule } from "@/modules/account";
+import EntityList from "@/components/EntityList";
+import { accountsService } from "@/services";
 
-export default function AccountsScreen() {
-  return <CrudList mod={accountsModule} />;
+export default function Accounts() {
+  return (
+    <EntityList
+      entity="accounts"
+      service={accountsService}
+      title={(a: any) => a.name}
+      subtitle={(a: any) => a.type}
+    />
+  );
 }
