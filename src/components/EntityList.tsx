@@ -1,6 +1,7 @@
 import { PAGE_SIZE, type CrudService, type ListParams } from "@/services/crud";
-import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback, useState } from "react";
+import type { EntityKey } from "@/services/registry";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -11,21 +12,21 @@ import {
 } from "react-native";
 
 type Props<Row> = {
+  entity: EntityKey; // used to open /detail/<entity>/<id>
   service: CrudService<Row, any>;
   filters?: ListParams["filters"];
   title: (r: Row) => string;
   subtitle?: (r: Row) => string;
   right?: (r: Row) => string;
-  href: (id: string) => Href;
 };
 
 export default function EntityList<Row>({
+  entity,
   service,
   filters,
   title,
   subtitle,
   right,
-  href,
 }: Props<Row>) {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);
@@ -33,9 +34,20 @@ export default function EntityList<Row>({
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const reqId = useRef(0);
+  const busy = useRef(false);
   const filterKey = JSON.stringify(filters ?? {});
 
+  const dedupe = (list: Row[]) => {
+    const m = new Map<string, Row>();
+    for (const r of list) m.set(String((r as any)[service.pk]), r);
+    return [...m.values()];
+  };
+
   const fetchPage = async (from: number, reset: boolean) => {
+    if (busy.current && !reset) return; // don't paginate while loading
+    const id = ++reqId.current;
+    busy.current = true;
     setLoading(true);
     setError("");
     try {
@@ -45,19 +57,24 @@ export default function EntityList<Row>({
         from,
         to: from + PAGE_SIZE - 1,
       });
-      setRows((prev) => (reset ? data : [...prev, ...data]));
+      if (id !== reqId.current) return; // a newer request replaced this one
+      setRows((prev) => dedupe(reset ? data : [...prev, ...data]));
       setDone(data.length < PAGE_SIZE);
     } catch (e: any) {
-      setError(e.message ?? "Something went wrong");
+      if (id === reqId.current) setError(e.message ?? "Something went wrong");
     } finally {
-      setLoading(false);
+      if (id === reqId.current) {
+        busy.current = false;
+        setLoading(false);
+      }
     }
   };
 
-  // reload every time the screen is focused (e.g. after editing/deleting)
+  // reload when the screen is focused (after coming back from detail)
   useFocusEffect(
     useCallback(() => {
       fetchPage(0, true);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filterKey, search]),
   );
 
@@ -74,7 +91,9 @@ export default function EntityList<Row>({
       <FlatList
         data={rows}
         keyExtractor={(r: any) => String(r[service.pk])}
-        onEndReached={() => !loading && !done && fetchPage(rows.length, false)}
+        onEndReached={() => {
+          if (rows.length > 0 && !done) fetchPage(rows.length, false);
+        }}
         onEndReachedThreshold={0.4}
         onRefresh={() => fetchPage(0, true)}
         refreshing={loading && rows.length === 0}
@@ -84,7 +103,12 @@ export default function EntityList<Row>({
         renderItem={({ item }: { item: any }) => (
           <Pressable
             style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
-            onPress={() => router.push(href(String(item[service.pk])))}
+            onPress={() =>
+              router.push({
+                pathname: "/detail/[entity]/[id]",
+                params: { entity, id: String(item[service.pk]) },
+              })
+            }
           >
             <View style={{ flex: 1 }}>
               <Text style={s.title}>{title(item)}</Text>
@@ -99,7 +123,7 @@ export default function EntityList<Row>({
 }
 
 const s = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: "#0f172a", padding: 16 },
+  wrap: { flex: 1, padding: 16 },
   search: {
     backgroundColor: "#1e293b",
     color: "#fff",
