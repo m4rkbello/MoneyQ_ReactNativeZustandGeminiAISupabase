@@ -6,38 +6,26 @@ export const PERIODS: { key: Period; label: string }[] = [
   { key: "year", label: "Year" },
   { key: "all", label: "All" },
 ];
-const p2 = (n: number) => String(n).padStart(2, "0");
-const iso = (d: Date) =>
-  `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 
-export function rangeOf(p: Period, offset = 0) {
-  const d = new Date();
-  if (p === "all")
-    return { from: "1900-01-01", to: "2999-12-31", label: "All time" };
-  if (p === "day") {
-    d.setDate(d.getDate() + offset);
-    const s = iso(d);
-    return { from: s, to: s, label: offset === 0 ? "Today" : s };
-  }
+const fmt = (d: Date) => {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+export function rangeOf(p: Period, now = new Date()) {
+  const y = now.getFullYear(),
+    m = now.getMonth(),
+    d = now.getDate();
+  if (p === "day") return { from: fmt(now), to: fmt(now) };
   if (p === "week") {
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + offset * 7); // Monday
-    const from = iso(d);
-    d.setDate(d.getDate() + 6);
+    const dow = (now.getDay() + 6) % 7; // Monday start
     return {
-      from,
-      to: iso(d),
-      label: offset === 0 ? "This week" : `${from} → ${iso(d)}`,
+      from: fmt(new Date(y, m, d - dow)),
+      to: fmt(new Date(y, m, d - dow + 6)),
     };
   }
-  if (p === "month") {
-    d.setDate(1);
-    d.setMonth(d.getMonth() + offset);
-    const from = iso(d);
-    const label = d.toLocaleString("en-PH", { month: "long", year: "numeric" });
-    d.setMonth(d.getMonth() + 1);
-    d.setDate(0);
-    return { from, to: iso(d), label };
-  }
-  const y = d.getFullYear() + offset;
-  return { from: `${y}-01-01`, to: `${y}-12-31`, label: String(y) };
+  if (p === "month")
+    return { from: fmt(new Date(y, m, 1)), to: fmt(new Date(y, m + 1, 0)) };
+  if (p === "year") return { from: `${y}-01-01`, to: `${y}-12-31` };
+  return { from: "", to: "" };
 }
