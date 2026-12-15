@@ -15,10 +15,23 @@ export default function Insights() {
   const generate = async () => {
     setBusy(true);
     setError("");
-    const { error } = await supabase.functions.invoke("generate-insights");
-    if (error) setError(error.message);
-    await useAiInsights.getState().fetch("silent");
-    setBusy(false);
+    try {
+      const { error } = await supabase.functions.invoke("generate-insights");
+      if (error) {
+        const res = (error as any).context;
+        const detail = res?.text
+          ? `${res.status}: ${await res.text()}`
+          : error.message;
+        console.log("Insights error", detail);
+        setError(detail);
+        return;
+      }
+      await useAiInsights.getState().fetch("silent");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
