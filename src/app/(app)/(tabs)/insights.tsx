@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
-import { Glass, ScreenHeader } from "@/components/glass";
+import { Glass, ScreenHeader } from "@/components/ui";
 import { contentWidth } from "@/constants/layout";
 import { useBrand } from "@/hooks/use-brand";
 import { useFirstName } from "@/hooks/use-first-name";
@@ -27,14 +27,27 @@ export default function MoneyQAI() {
       const { error } = await supabase.functions.invoke("generate-insights");
       if (error) {
         const res = (error as any).context;
-        setError(
-          res?.text ? `${res.status}: ${await res.text()}` : error.message,
-        );
-        return;
+        const details = res?.text
+          ? `${res.status}: ${await res.text()}`
+          : error.message;
+        throw new Error(details);
       }
       await useAiInsights.getState().fetch("silent");
-    } catch (e) {
-      setError((e as Error).message);
+    } catch (e: any) {
+      const msg = String(e?.message ?? "");
+      if (
+        msg.includes("503") ||
+        msg.includes("UNAVAILABLE") ||
+        msg.includes("busy")
+      ) {
+        setError(
+          "MoneyQ AI is busy right now. Please tap again in a few seconds.",
+        );
+      } else if (msg.includes("wait a minute") || msg.includes("429")) {
+        setError("Please wait a minute before asking MoneyQ AI again.");
+      } else {
+        setError("Couldn't generate insights right now. Please try again.");
+      }
     } finally {
       setBusy(false);
     }
