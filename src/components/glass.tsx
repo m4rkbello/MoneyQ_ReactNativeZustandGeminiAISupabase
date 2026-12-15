@@ -1,3 +1,15 @@
+import { BlurView } from "expo-blur";
+import type { ReactNode } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+
+import { Brand, a } from "@/constants/brand";
+
 export function Glass({
   children,
   style,
@@ -20,7 +32,7 @@ export function Glass({
           borderRadius: 20,
           overflow: "hidden",
           borderWidth: 1,
-          borderColor: (Brand.sage, 0.28),
+          borderColor: a(Brand.sage, 0.28),
         },
         style,
       ]}
