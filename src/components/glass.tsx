@@ -1,42 +1,60 @@
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-    type ViewStyle,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Brand, a } from "@/constants/brand";
 import { contentWidth } from "@/constants/layout";
 
-const Blob = ({ style }: { style: ViewStyle }) => (
-  <LinearGradient
-    colors={[a(Brand.sage, 0.45), a(Brand.sage, 0)]}
-    style={[{ position: "absolute", borderRadius: 999 }, style]}
-  />
-);
+function Glow({ size, style }: { size: number; style: ViewStyle }) {
+  return (
+    <View
+      style={[
+        {
+          position: "absolute",
+          width: size,
+          height: size,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        style,
+      ]}
+    >
+      {[1, 0.75, 0.5, 0.28].map((k) => (
+        <View
+          key={k}
+          style={{
+            position: "absolute",
+            width: size * k,
+            height: size * k,
+            borderRadius: size,
+            backgroundColor: a(Brand.sage, 0.05),
+          }}
+        />
+      ))}
+    </View>
+  );
+}
 
 export function Background() {
   return (
-    <View
-      style={[StyleSheet.absoluteFill, { backgroundColor: Brand.aubergine }]}
-      pointerEvents="none"
-    >
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
-        colors={[Brand.aubergine, a(Brand.sage, 0.28), Brand.aubergine]}
-        locations={[0, 0.6, 1]}
+        colors={["#170A1F", Brand.aubergine, "#46285A"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <Blob style={{ width: 320, height: 320, top: -90, right: -110 }} />
-      <Blob style={{ width: 380, height: 380, bottom: -140, left: -150 }} />
+      <Glow size={420} style={{ top: -120, right: -140 }} />
+      <Glow size={380} style={{ bottom: -140, left: -150 }} />
     </View>
   );
 }
@@ -44,90 +62,37 @@ export function Background() {
 export function Glass({
   children,
   style,
-  onPress,
+  contentStyle,
+  blur = true,
 }: {
-  children: ReactNode;
-  style?: ViewStyle;
-  onPress?: () => void;
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
+  blur?: boolean;
 }) {
-  const base: ViewStyle = {
-    borderRadius: 20,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: a(Brand.sage, 0.28),
-  };
-  const body = (
-    <>
-      <BlurView intensity={35} tint="dark" style={StyleSheet.absoluteFill} />
-      <View
-        style={{ backgroundColor: a(Brand.sage, 0.1), padding: 16, gap: 10 }}
-      >
-        {children}
-      </View>
-    </>
-  );
-  return onPress ? (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [base, style, { opacity: pressed ? 0.8 : 1 }]}
-    >
-      {body}
-    </Pressable>
-  ) : (
-    <View style={[base, style]}>{body}</View>
-  );
-}
-
-export function Page({
-  title,
-  subtitle,
-  children,
-  onRefresh,
-}: {
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-  onRefresh?: () => Promise<void>;
-}) {
-  const insets = useSafeAreaInsets();
-  const [refreshing, setRefreshing] = useState(false);
   return (
-    <ScrollView
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={Brand.sage}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await onRefresh();
-              setRefreshing(false);
-            }}
-          />
-        ) : undefined
-      }
-      contentContainerStyle={[
+    <View
+      style={[
         {
-          paddingTop: insets.top + 12,
-          paddingHorizontal: 16,
-          paddingBottom: 120,
-          gap: 14,
+          borderRadius: 20,
+          overflow: "hidden",
+          borderWidth: 1,
+          borderColor: a(Brand.sage, 0.28),
         },
-        contentWidth,
+        style,
       ]}
     >
-      <View>
-        <Text style={{ color: Brand.sage, fontSize: 28, fontWeight: "800" }}>
-          {title}
-        </Text>
-        {!!subtitle && (
-          <Text style={{ color: a(Brand.sage, 0.7), marginTop: 2 }}>
-            {subtitle}
-          </Text>
-        )}
-      </View>
-      {children}
-    </ScrollView>
+      {blur && (
+        <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+      )}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: a(Brand.sage, 0.1) },
+        ]}
+      />
+      <View style={[{ padding: 16, gap: 10 }, contentStyle]}>{children}</View>
+    </View>
   );
 }
 
@@ -148,8 +113,8 @@ export function Chip({
         paddingVertical: 8,
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: active ? Brand.sage : a(Brand.sage, 0.3),
-        backgroundColor: active ? Brand.sage : a(Brand.sage, 0.08),
+        borderColor: a(Brand.sage, active ? 0.9 : 0.3),
+        backgroundColor: active ? Brand.sage : a(Brand.sage, 0.1),
       }}
     >
       <Text
@@ -164,57 +129,32 @@ export function Chip({
   );
 }
 
-export const Title = ({ children }: { children: string }) => (
-  <Text style={{ color: Brand.sage, fontSize: 16, fontWeight: "700" }}>
-    {children}
-  </Text>
-);
-
-export const Muted = ({ children }: { children: ReactNode }) => (
-  <Text style={{ color: a(Brand.sage, 0.7) }}>{children}</Text>
-);
-
-export function Bar({ pct }: { pct: number }) {
-  return (
-    <View
-      style={{
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: a(Brand.sage, 0.15),
-      }}
-    >
-      <View
-        style={{
-          height: 8,
-          borderRadius: 4,
-          width: `${Math.min(Math.max(pct || 0, 0), 1) * 100}%`,
-          backgroundColor: Brand.sage,
-        }}
-      />
-    </View>
-  );
-}
-
-export function Line({
-  left,
-  right,
-  danger,
+export function ScreenHeader({
+  title,
+  subtitle,
 }: {
-  left: string;
-  right: string;
-  danger?: boolean;
+  title: string;
+  subtitle?: string;
 }) {
+  const insets = useSafeAreaInsets();
   return (
     <View
-      style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}
+      style={[
+        {
+          paddingTop: insets.top + 12,
+          paddingHorizontal: 16,
+          paddingBottom: 6,
+        },
+        contentWidth,
+      ]}
     >
-      <Text style={{ color: Brand.sage, flexShrink: 1 }} numberOfLines={1}>
-        {left}
-      </Text>
-      <Text
-        style={{ color: danger ? "#FF8A80" : Brand.sage, fontWeight: "600" }}
-      >
-        {right}
+      {!!subtitle && (
+        <Text style={{ color: a(Brand.sage, 0.85), fontSize: 13 }}>
+          {subtitle}
+        </Text>
+      )}
+      <Text style={{ color: "#EAF3EC", fontSize: 28, fontWeight: "800" }}>
+        {title}
       </Text>
     </View>
   );
