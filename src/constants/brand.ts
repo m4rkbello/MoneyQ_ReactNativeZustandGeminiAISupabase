@@ -1,39 +1,24 @@
-export const Brand = {
-  aubergine: "#331B3F",
-  sage: "#ACC7B4",
-};
+export const Brand = { aubergine: "#331B3F", sage: "#ACC7B4" };
+export const a = (hex: string, opacity: number) =>
+  hex +
+  Math.round(opacity * 255)
+    .toString(16)
+    .padStart(2, "0");
 
-export const AuthColors = {
-  light: {
-    background: "#F3F8F4", // very light sage
-    card: "#FFFFFF",
-    text: Brand.aubergine,
-    placeholder: "#6E5C78",
-    border: "#CFE0D4",
-    focus: Brand.aubergine,
-    button: Brand.aubergine,
-    buttonText: Brand.sage, // 8.45:1 contrast
-    link: Brand.aubergine,
-    error: "#B42318",
-    accent: "#5E3A70",
-    drawer: "#FFFFFF", // sidebar background
-    activeBg: "#DCEBE1", // selected item highlight
-    activeText: Brand.aubergine, // selected item text and icon
-  },
-  dark: {
-    background: "#1F0F28", // deeper aubergine
-    card: Brand.aubergine,
-    text: "#EAF3EC",
-    placeholder: "#A894B3",
-    border: "#4A2D59",
-    focus: Brand.sage,
-    button: Brand.sage,
-    buttonText: Brand.aubergine,
-    link: Brand.sage,
-    error: "#FF8A80",
-    accent: Brand.sage,
-    drawer: "#2A1634",
-    activeBg: "#4A2D59",
-    activeText: Brand.sage,
-  },
+const palette = {
+  background: Brand.aubergine,
+  card: a(Brand.sage, 0.12),
+  text: Brand.sage,
+  placeholder: a(Brand.sage, 0.65),
+  border: a(Brand.sage, 0.28),
+  focus: Brand.sage,
+  button: Brand.sage,
+  buttonText: Brand.aubergine,
+  link: Brand.sage,
+  error: "#FF8A80", // only for errors; set to Brand.sage if you want strictly two colors
+  accent: Brand.sage,
+  drawer: Brand.aubergine,
+  activeBg: a(Brand.sage, 0.2),
+  activeText: Brand.sage,
 };
+export const AuthColors = { light: palette, dark: palette };
