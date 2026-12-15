@@ -27,6 +27,8 @@ export interface CrudModule<Row = any, Input = any> {
   pk?: string;
   title: string;
   singular: string;
+  dated?: boolean; // show the From/To date filter
+  chips?: { key: string; label: string; options: Option[] }[]; // quick filters (column = key)
   useStore: UseBoundStore<StoreApi<CrudState<Row, Input>>>;
   /** server = ilike query on text columns, client = filter loaded rows, none = no search bar */
   search: "server" | "client" | "none";

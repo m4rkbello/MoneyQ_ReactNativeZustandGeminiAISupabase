@@ -15,7 +15,7 @@ const palette = {
   button: Brand.sage,
   buttonText: Brand.aubergine,
   link: Brand.sage,
-  error: "#FF8A80", // only for errors; set to Brand.sage if you want strictly two colors
+  error: "#FF8A80",
   accent: Brand.sage,
   drawer: Brand.aubergine,
   activeBg: a(Brand.sage, 0.2),
