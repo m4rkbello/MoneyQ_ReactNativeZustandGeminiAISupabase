@@ -1,18 +1,14 @@
-import { PAGE_SIZE, type CrudService, type ListParams } from "@/services/crud";
-import type { EntityKey } from "@/services/registry";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { Glass } from "@/components/ui";
+import { Brand, a } from "@/constants/brand";
+import { PAGE_SIZE, type CrudService, type ListParams } from "@/services/crud";
+import type { EntityKey } from "@/services/registry";
 
 type Props<Row> = {
-  entity: EntityKey; // used to open /detail/<entity>/<id>
+  entity: EntityKey; // opens /detail/<entity>/<id>
   service: CrudService<Row, any>;
   filters?: ListParams["filters"];
   title: (r: Row) => string;
@@ -70,7 +66,7 @@ export default function EntityList<Row>({
     }
   };
 
-  // reload when the screen is focused (after coming back from detail)
+  // reload when the screen is focused (e.g. after coming back from detail)
   useFocusEffect(
     useCallback(() => {
       fetchPage(0, true);
@@ -83,7 +79,7 @@ export default function EntityList<Row>({
       <TextInput
         style={s.search}
         placeholder="Search..."
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={a(Brand.sage, 0.6)}
         value={search}
         onChangeText={setSearch}
       />
@@ -101,8 +97,9 @@ export default function EntityList<Row>({
           !loading ? <Text style={s.empty}>Nothing here yet.</Text> : null
         }
         renderItem={({ item }: { item: any }) => (
-          <Pressable
-            style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
+          <Glass
+            style={{ marginBottom: 10 }}
+            contentStyle={{ flexDirection: "row", alignItems: "center" }}
             onPress={() =>
               router.push({
                 pathname: "/detail/[entity]/[id]",
@@ -115,7 +112,7 @@ export default function EntityList<Row>({
               {subtitle && <Text style={s.sub}>{subtitle(item)}</Text>}
             </View>
             {right && <Text style={s.right}>{right(item)}</Text>}
-          </Pressable>
+          </Glass>
         )}
       />
     </View>
@@ -125,23 +122,17 @@ export default function EntityList<Row>({
 const s = StyleSheet.create({
   wrap: { flex: 1, padding: 16 },
   search: {
-    backgroundColor: "#1e293b",
-    color: "#fff",
-    borderRadius: 10,
+    backgroundColor: a(Brand.sage, 0.1),
+    borderWidth: 1,
+    borderColor: a(Brand.sage, 0.28),
+    color: "#EAF3EC",
+    borderRadius: 14,
     padding: 12,
     marginBottom: 12,
   },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1e293b",
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 8,
-  },
-  title: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  sub: { color: "#94a3b8", marginTop: 2, fontSize: 13 },
-  right: { color: "#fff", fontWeight: "700" },
-  empty: { color: "#94a3b8", textAlign: "center", marginTop: 40 },
-  error: { color: "#f87171", marginBottom: 8 },
+  title: { color: "#EAF3EC", fontSize: 16, fontWeight: "600" },
+  sub: { color: a(Brand.sage, 0.85), marginTop: 2, fontSize: 13 },
+  right: { color: Brand.sage, fontWeight: "700" },
+  empty: { color: a(Brand.sage, 0.85), textAlign: "center", marginTop: 40 },
+  error: { color: "#D9B8EA", marginBottom: 8 },
 });
