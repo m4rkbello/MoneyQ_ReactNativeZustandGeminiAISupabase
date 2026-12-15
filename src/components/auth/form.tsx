@@ -13,7 +13,8 @@ import {
   View,
 } from "react-native";
 
-import { AuthColors } from "@/constants/brand";
+import { Glass } from "@/components/glass";
+import { a, AuthColors, Brand } from "@/constants/brand";
 
 export function useAuthColors() {
   return AuthColors[useColorScheme() === "dark" ? "dark" : "light"];
@@ -29,7 +30,7 @@ export function Screen({
   const c = useAuthColors();
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: c.background }}
+      style={{ flex: 1, backgroundColor: "transparent" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
@@ -38,11 +39,7 @@ export function Screen({
       >
         <Text style={[s.brand, { color: c.accent }]}>MoneyQ</Text>
         <Text style={[s.title, { color: c.text }]}>{title}</Text>
-        <View
-          style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}
-        >
-          {children}
-        </View>
+        <Glass contentStyle={{ padding: 20, gap: 14 }}>{children}</Glass>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -69,7 +66,7 @@ export function Field(props: TextInputProps) {
         {
           color: c.text,
           borderColor: focused ? c.focus : c.border,
-          backgroundColor: c.background,
+          backgroundColor: a(Brand.sage, 0.1),
         },
         props.style,
       ]}
@@ -134,7 +131,6 @@ const s = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 },
   brand: { fontSize: 18, fontWeight: "700", letterSpacing: 1 },
   title: { fontSize: 32, fontWeight: "700", marginBottom: 8 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 20, gap: 14 },
   input: {
     borderWidth: 1.5,
     borderRadius: 12,
