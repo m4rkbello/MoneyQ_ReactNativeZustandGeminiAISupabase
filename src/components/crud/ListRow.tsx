@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
+import { Glass } from "@/components/glass";
 import { useBrand } from "@/hooks/use-brand";
 
 type Tone = "positive" | "negative" | "neutral";
@@ -24,39 +25,40 @@ export function ListRow({
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 14,
-        borderRadius: 14,
-        backgroundColor: c.card,
-        borderColor: c.border,
-        borderWidth: 1,
-        opacity: pressed ? 0.7 : 1,
-      })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
-      <View style={{ flex: 1 }}>
-        <Text
-          numberOfLines={1}
-          style={{ color: c.text, fontSize: 16, fontWeight: "600" }}
-        >
-          {title}
-        </Text>
-        {!!subtitle && (
+      <Glass
+        blur={false}
+        style={{ borderRadius: 16 }}
+        contentStyle={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          padding: 14,
+        }}
+      >
+        <View style={{ flex: 1 }}>
           <Text
             numberOfLines={1}
-            style={{ color: c.placeholder, marginTop: 2 }}
+            style={{ color: c.text, fontSize: 16, fontWeight: "600" }}
           >
-            {subtitle}
+            {title}
+          </Text>
+          {!!subtitle && (
+            <Text
+              numberOfLines={1}
+              style={{ color: c.placeholder, marginTop: 2 }}
+            >
+              {subtitle}
+            </Text>
+          )}
+        </View>
+        {!!right && (
+          <Text style={{ color: toneColor(right.tone), fontWeight: "700" }}>
+            {right.text}
           </Text>
         )}
-      </View>
-      {!!right && (
-        <Text style={{ color: toneColor(right.tone), fontWeight: "700" }}>
-          {right.text}
-        </Text>
-      )}
+      </Glass>
     </Pressable>
   );
 }
