@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
-import { Glass } from "@/components/glass";
+import { Glass } from "@/components/ui";
 import { useBrand } from "@/hooks/use-brand";
 
 type Tone = "positive" | "negative" | "neutral";
