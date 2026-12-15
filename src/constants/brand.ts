@@ -1,14 +1,14 @@
 export const Brand = { aubergine: "#331B3F", sage: "#ACC7B4" };
-export const a = (hex: string, opacity: number) =>
-  hex +
-  Math.round(opacity * 255)
-    .toString(16)
-    .padStart(2, "0");
 
-const palette = {
-  background: Brand.aubergine,
-  card: a(Brand.sage, 0.12),
-  text: Brand.sage,
+export const a = (hex: string, alpha: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+};
+
+const glass = {
+  background: "#1F0F28",
+  card: a(Brand.sage, 0.1),
+  text: "#EAF3EC",
   placeholder: a(Brand.sage, 0.65),
   border: a(Brand.sage, 0.28),
   focus: Brand.sage,
@@ -17,8 +17,8 @@ const palette = {
   link: Brand.sage,
   error: "#FF8A80",
   accent: Brand.sage,
-  drawer: Brand.aubergine,
-  activeBg: a(Brand.sage, 0.2),
+  drawer: "#2A1634",
+  activeBg: "#4A2D59",
   activeText: Brand.sage,
 };
-export const AuthColors = { light: palette, dark: palette };
+export const AuthColors = { light: glass, dark: glass };
