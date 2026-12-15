@@ -127,18 +127,16 @@ Deno.serve(async (req) => {
 
     // Write with the service role, but only for the user we just verified
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { error } = await admin
-      .from("ai_insights")
-      .insert(
-        insights.map((i) => ({
-          user_id: user.id,
-          kind: i.kind,
-          title: i.title,
-          summary: i.summary,
-          data: {},
-          model,
-        })),
-      );
+    const { error } = await admin.from("ai_insights").insert(
+      insights.map((i) => ({
+        user_id: user.id,
+        kind: i.kind,
+        title: i.title,
+        summary: i.summary,
+        data: {},
+        model,
+      })),
+    );
     if (error) return json({ error: error.message }, 500);
 
     // Optional: push notification to this user's devices
