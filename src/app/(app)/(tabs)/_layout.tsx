@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
+import { StyleSheet } from "react-native";
 
-import { MenuButton } from "@/components/menu-button";
-import { useBrand } from "@/hooks/use-brand";
+import { Brand, a } from "@/constants/brand";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useAuth } from "@/stores/auth";
 
@@ -15,38 +16,43 @@ const icon =
 export default function TabsLayout() {
   const uid = useAuth((s) => s.session?.user.id);
   useRealtime(uid);
-  const c = useBrand();
-
   return (
     <Tabs
-      screenOptions={({ navigation }) => ({
-        headerShown: true,
-        headerLeft: ({ tintColor }) => (
-          <MenuButton navigation={navigation} color={tintColor} />
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: "transparent" },
+        tabBarActiveTintColor: Brand.sage,
+        tabBarInactiveTintColor: a(Brand.sage, 0.55),
+        tabBarStyle: {
+          position: "absolute",
+          backgroundColor: "transparent",
+          borderTopColor: a(Brand.sage, 0.25),
+          elevation: 0,
+        },
+        tabBarBackground: () => (
+          <BlurView
+            intensity={50}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          />
         ),
-        headerStyle: { backgroundColor: c.card },
-        headerTintColor: c.text,
-        sceneStyle: { backgroundColor: c.background },
-        tabBarActiveTintColor: c.link,
-        tabBarInactiveTintColor: c.placeholder,
-        tabBarStyle: { backgroundColor: c.card, borderTopColor: c.border },
-      })}
+      }}
     >
       <Tabs.Screen
         name="index"
-        options={{ title: "Dashboard", tabBarIcon: icon("home") }}
+        options={{ title: "Home", tabBarIcon: icon("home") }}
       />
       <Tabs.Screen
         name="transactions"
-        options={{ title: "Transactions", tabBarIcon: icon("swap-vertical") }}
+        options={{ title: "Activity", tabBarIcon: icon("swap-vertical") }}
       />
       <Tabs.Screen
-        name="accounts"
-        options={{ title: "Accounts", tabBarIcon: icon("wallet") }}
+        name="goals"
+        options={{ title: "Goals", tabBarIcon: icon("flag") }}
       />
       <Tabs.Screen
         name="insights"
-        options={{ title: "Insights", tabBarIcon: icon("sparkles") }}
+        options={{ title: "MoneyQ AI", tabBarIcon: icon("sparkles") }}
       />
       <Tabs.Screen
         name="more"
