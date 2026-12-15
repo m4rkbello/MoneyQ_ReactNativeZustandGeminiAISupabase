@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 
@@ -14,9 +15,11 @@ export default function RootLayout() {
   const recovering = useAuth((s) => s.recovering);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      useAuth.setState({ session: data.session, ready: true });
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) =>
+        useAuth.setState({ session: data.session, ready: true }),
+      );
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       useAuth.setState({ session: s });
       if (event === "SIGNED_OUT") resetAllStores();
@@ -26,7 +29,7 @@ export default function RootLayout() {
 
   const loggedIn = !!session && !recovering;
 
-  if (!ready) {
+  if (!ready)
     return (
       <View
         style={{
@@ -39,16 +42,23 @@ export default function RootLayout() {
         <ActivityIndicator color={c.text} />
       </View>
     );
-  }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={loggedIn}>
-        <Stack.Screen name="(app)" />
-      </Stack.Protected>
-      <Stack.Protected guard={!loggedIn}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: c.background },
+        }}
+      >
+        <Stack.Protected guard={loggedIn}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!loggedIn}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
