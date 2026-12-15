@@ -1,4 +1,16 @@
-// app/(tabs)/index.tsx  (or wherever your home screen is)
+import { useFocusEffect, useRouter, type Href } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { Background, Glass, ScreenHeader } from "@/components/ui";
+import { Brand, a } from "@/constants/brand";
+import { contentWidth } from "@/constants/layout";
 import {
   getPeriodSummary,
   getSpendingProfile,
@@ -6,16 +18,6 @@ import {
   peso,
   type PeriodSummary,
 } from "@/lib/summary";
-import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback, useState } from "react";
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
 
 const empty: PeriodSummary = {
   income: 0,
@@ -24,31 +26,53 @@ const empty: PeriodSummary = {
   count: 0,
   savingsRate: 0,
 };
+const TEXT = "#EAF3EC";
+const DIM = a(Brand.sage, 0.85);
 
-function Card({
+function Stat({
   label,
   value,
-  color,
   href,
+  color,
 }: {
   label: string;
   value: string;
-  color?: string;
   href: Href;
+  color?: string;
 }) {
   const router = useRouter();
   return (
-    <Pressable
-      style={({ pressed }) => [s.card, pressed && { opacity: 0.6 }]}
-      onPress={() => router.push(href)}
-    >
-      <Text style={s.cardLabel}>{label}</Text>
-      <Text style={[s.cardValue, color ? { color } : null]}>{value}</Text>
-    </Pressable>
+    <View style={{ width: "48%" }}>
+      <Glass onPress={() => router.push(href)} contentStyle={{ gap: 4 }}>
+        <Text style={s.label}>{label}</Text>
+        <Text
+          style={[s.value, color ? { color } : null]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {value}
+        </Text>
+      </Glass>
+    </View>
   );
 }
 
-export default function Dashboard() {
+function LinkCard({ label, href }: { label: string; href: Href }) {
+  const router = useRouter();
+  return (
+    <View style={{ width: "31%" }}>
+      <Glass
+        onPress={() => router.push(href)}
+        contentStyle={{ alignItems: "center", padding: 14 }}
+      >
+        <Text style={s.linkText}>{label}</Text>
+        <Text style={s.arrow}>→</Text>
+      </Glass>
+    </View>
+  );
+}
+
+export default function Home() {
   const [sum, setSum] = useState<PeriodSummary>(empty);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,79 +99,77 @@ export default function Dashboard() {
   const profile = getSpendingProfile(sum);
 
   return (
-    <ScrollView
-      style={s.wrap}
-      contentContainerStyle={{ padding: 16 }}
-      refreshControl={
-        <RefreshControl
-          refreshing={loading}
-          onRefresh={load}
-          tintColor="#fff"
-        />
-      }
-    >
-      {!!error && <Text style={s.error}>{error}</Text>}
+    <View style={{ flex: 1 }}>
+      <Background />
+      <ScreenHeader title="Home" subtitle="This month" />
+      <ScrollView
+        contentContainerStyle={[
+          { padding: 16, paddingBottom: 40, gap: 12 },
+          contentWidth,
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={load}
+            tintColor={Brand.sage}
+          />
+        }
+      >
+        {!!error && <Text style={s.error}>{error}</Text>}
 
-      <Text style={s.h}>This month</Text>
-      <View style={s.grid}>
-        <Card
-          label="Credit (Income)"
-          value={peso(sum.income)}
-          color="#22c55e"
-          href="/transactions?type=income"
-        />
-        <Card
-          label="Debit (Expenses)"
-          value={peso(sum.expense)}
-          color="#ef4444"
-          href="/transactions?type=expense"
-        />
-        <Card label="Net" value={peso(sum.net)} href="/transactions" />
-        <Card
-          label="Transactions"
-          value={String(sum.count)}
-          href="/transactions"
-        />
-      </View>
+        <Glass tint={Brand.sage}>
+          <Text style={s.label}>Net this month</Text>
+          <Text style={s.hero}>{peso(sum.net)}</Text>
+          <Text style={s.label}>
+            {sum.count} transactions · saving{" "}
+            {(sum.savingsRate * 100).toFixed(0)}%
+          </Text>
+        </Glass>
 
-      <Text style={s.h}>Manage</Text>
-      <View style={s.grid}>
-        <Card label="Accounts" value="View →" href="/accounts" />
-        <Card label="Budgets" value="View →" href="/budgets" />
-        <Card label="Goals" value="View →" href="/goals" />
-      </View>
+        <View style={s.grid}>
+          <Stat
+            label="Credit (Income)"
+            value={peso(sum.income)}
+            color={Brand.sage}
+            href="/transactions?type=income"
+          />
+          <Stat
+            label="Debit (Expenses)"
+            value={peso(sum.expense)}
+            color="#D9B8EA"
+            href="/transactions?type=expense"
+          />
+        </View>
 
-      <Text style={s.h}>AI Insight</Text>
-      <View style={[s.insight, { borderColor: profile.color }]}>
-        <Text style={s.emoji}>{profile.emoji}</Text>
-        <Text style={[s.label, { color: profile.color }]}>{profile.label}</Text>
-        <Text style={s.msg}>{profile.message}</Text>
-      </View>
-    </ScrollView>
+        <Text style={s.h}>Manage</Text>
+        <View style={s.grid}>
+          <LinkCard label="Accounts" href="/accounts" />
+          <LinkCard label="Budgets" href="/crud/budgets" />
+          <LinkCard label="Goals" href="/crud/goals" />
+        </View>
+
+        <Text style={s.h}>AI Insight</Text>
+        <Glass tint={Brand.aubergine} contentStyle={{ alignItems: "center" }}>
+          <Text style={{ fontSize: 40 }}>{profile.emoji}</Text>
+          <Text style={[s.insight, { color: profile.color }]}>
+            {profile.label}
+          </Text>
+          <Text style={s.msg}>{profile.message}</Text>
+        </Glass>
+      </ScrollView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: "#0f172a" },
-  h: { color: "#fff", fontSize: 18, fontWeight: "700", marginVertical: 12 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  card: {
-    width: "48%",
-    backgroundColor: "#1e293b",
-    borderRadius: 14,
-    padding: 16,
-  },
-  cardLabel: { color: "#94a3b8", fontSize: 13 },
-  cardValue: { color: "#fff", fontSize: 20, fontWeight: "700", marginTop: 6 },
-  insight: {
-    backgroundColor: "#1e293b",
-    borderRadius: 14,
-    borderWidth: 2,
-    padding: 18,
-    alignItems: "center",
-  },
-  emoji: { fontSize: 40 },
-  label: { fontSize: 20, fontWeight: "800", marginTop: 6 },
-  msg: { color: "#cbd5e1", textAlign: "center", marginTop: 8, lineHeight: 20 },
-  error: { color: "#f87171", marginBottom: 8 },
+  label: { color: DIM, fontSize: 13 },
+  value: { color: TEXT, fontSize: 20, fontWeight: "700" },
+  hero: { color: TEXT, fontSize: 38, fontWeight: "800" },
+  h: { color: TEXT, fontSize: 18, fontWeight: "700", marginTop: 8 },
+  grid: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
+  linkText: { color: TEXT, fontWeight: "600", fontSize: 14 },
+  arrow: { color: Brand.sage, fontSize: 18 },
+  insight: { fontSize: 20, fontWeight: "800" },
+  msg: { color: TEXT, textAlign: "center", lineHeight: 20, opacity: 0.85 },
+  error: { color: "#D9B8EA" },
 });
