@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 
+import { FilterBar } from "@/components/crud/FilterBar";
 import { ListRow } from "@/components/crud/ListRow";
 import { SearchBar } from "@/components/crud/SearchBar";
 import { contentWidth } from "@/constants/layout";
@@ -18,7 +19,13 @@ import { useDebounce } from "@/hooks/use-debounce";
 import type { CrudModule } from "@/modules/types";
 import { useLabelOf, useRefs } from "@/stores";
 
-export function CrudList({ mod }: { mod: CrudModule }) {
+export function CrudList({
+  mod,
+  embedded = false,
+}: {
+  mod: CrudModule;
+  embedded?: boolean;
+}) {
   const c = useBrand();
   const useStore = mod.useStore;
   const items = useStore((s) => s.items);
@@ -32,8 +39,8 @@ export function CrudList({ mod }: { mod: CrudModule }) {
   const labelOf = useLabelOf();
   const loadRefs = useRefs((s) => s.load);
   const pk = mod.pk ?? "id";
+  const hasFilters = !!mod.dated || !!mod.chips?.length;
 
-  // Fetch whenever this screen is focused (e.g. coming back from the form).
   useFocusEffect(
     useCallback(() => {
       const s = useStore.getState();
@@ -42,13 +49,11 @@ export function CrudList({ mod }: { mod: CrudModule }) {
     }, [useStore, loadRefs, mod]),
   );
 
-  // Server-side search (debounced).
   useEffect(() => {
     const s = useStore.getState();
     if (mod.search === "server" && q !== s.query) s.setQuery(q);
   }, [q, mod, useStore]);
 
-  // Client-side search for tables with no text columns.
   const visible = useMemo(() => {
     if (mod.search !== "client" || !q || !mod.searchText) return items;
     const needle = q.toLowerCase();
@@ -78,26 +83,41 @@ export function CrudList({ mod }: { mod: CrudModule }) {
     );
 
   const onLongPress = (id: string) => {
-    if (mod.canDelete === false) return;
-    const buttons: any[] = [{ text: "Cancel", style: "cancel" }];
-    if (mod.canEdit !== false)
-      buttons.unshift({ text: "Edit", onPress: () => open(id) });
-    buttons.unshift({
-      text: "Delete",
-      style: "destructive",
-      onPress: () => confirmDelete(id),
-    });
+    const canEdit = mod.canEdit !== false;
+    const canDelete = mod.canDelete !== false;
+    if (!canEdit && !canDelete) return;
+    const buttons: any[] = [];
+    if (canEdit) buttons.push({ text: "Edit", onPress: () => open(id) });
+    if (canDelete)
+      buttons.push({
+        text: "Delete",
+        style: "destructive",
+        onPress: () => confirmDelete(id),
+      });
+    buttons.push({ text: "Cancel", style: "cancel" });
     Alert.alert(mod.singular, undefined, buttons);
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.background }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: embedded ? "transparent" : c.background,
+      }}
+    >
       {mod.search !== "none" && (
         <SearchBar
           value={text}
           onChangeText={setText}
           placeholder={mod.searchPlaceholder}
         />
+      )}
+      {hasFilters && (
+        <View
+          style={[{ paddingHorizontal: 16, paddingBottom: 4 }, contentWidth]}
+        >
+          <FilterBar mod={mod} />
+        </View>
       )}
       {!!error && <Text style={{ color: c.error, margin: 16 }}>{error}</Text>}
 
@@ -108,7 +128,7 @@ export function CrudList({ mod }: { mod: CrudModule }) {
           data={visible}
           keyExtractor={(r) => String(r[pk])}
           contentContainerStyle={[
-            { padding: 16, paddingBottom: 100, gap: 10 },
+            { padding: 16, paddingBottom: 130, gap: 10 },
             contentWidth,
           ]}
           keyboardShouldPersistTaps="handled"
@@ -129,7 +149,9 @@ export function CrudList({ mod }: { mod: CrudModule }) {
                 marginTop: 40,
               }}
             >
-              {q ? "No results." : `No ${mod.title.toLowerCase()} yet.`}
+              {q || hasFilters
+                ? "No results."
+                : `No ${mod.title.toLowerCase()} yet.`}
             </Text>
           }
           ListFooterComponent={
@@ -156,7 +178,7 @@ export function CrudList({ mod }: { mod: CrudModule }) {
           style={{
             position: "absolute",
             right: 20,
-            bottom: 28,
+            bottom: embedded ? 100 : 28,
             width: 58,
             height: 58,
             borderRadius: 29,
