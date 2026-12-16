@@ -1,38 +1,36 @@
-import EntityList from "@/components/EntityList";
-import { peso } from "@/lib/summary";
-import { transactionsService } from "@/services";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback } from "react";
+import { View } from "react-native";
+
+import { CrudList } from "@/components/crud/CrudList";
+import { ScreenHeader } from "@/components/ui";
+import { transactionsModule } from "@/modules/transactions";
 
 export default function Transactions() {
-  const { type } = useLocalSearchParams<{ type?: "income" | "expense" }>();
+  const { type } = useLocalSearchParams<{ type?: string }>();
 
-  const filters =
-    type === "income"
-      ? { type: ["income", "credit"] }
-      : type === "expense"
-        ? { type: ["expense", "debit"] }
-        : undefined;
+  useFocusEffect(
+    useCallback(() => {
+      if (type !== "income" && type !== "expense") return;
+      const s = transactionsModule.useStore.getState();
+      if (s.filters.eq.type !== type)
+        s.setFilters({ eq: { ...s.filters.eq, type } });
+    }, [type]),
+  );
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title:
-            type === "income"
-              ? "Credit (Income)"
-              : type === "expense"
-                ? "Debit (Expenses)"
-                : "Transactions",
-        }}
+    <View style={{ flex: 1 }}>
+      <ScreenHeader
+        title="Transactions"
+        subtitle={
+          type === "income"
+            ? "Credit (Income)"
+            : type === "expense"
+              ? "Debit (Expenses)"
+              : "All activity"
+        }
       />
-      <EntityList
-        entity="transactions"
-        service={transactionsService}
-        filters={filters}
-        title={(t: any) => t.note || t.type}
-        subtitle={(t: any) => t.occurred_on}
-        right={(t: any) => peso(Number(t.amount))}
-      />
-    </>
+      <CrudList mod={transactionsModule} embedded />
+    </View>
   );
 }
