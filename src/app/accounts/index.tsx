@@ -1,4 +1,3 @@
-// app/accounts/index.tsx
 import EntityList from "@/components/EntityList";
 import { accountsService } from "@/services";
 export default function Accounts() {
