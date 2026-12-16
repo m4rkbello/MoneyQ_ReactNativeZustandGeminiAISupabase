@@ -1,5 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 import {
   Pressable,
@@ -153,9 +155,11 @@ export function Chip({
 export function ScreenHeader({
   title,
   subtitle,
+  back,
 }: {
   title: string;
   subtitle?: string;
+  back?: boolean; // show a back arrow on the left
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -165,18 +169,33 @@ export function ScreenHeader({
           paddingTop: insets.top + 12,
           paddingHorizontal: 16,
           paddingBottom: 6,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
         },
         contentWidth,
       ]}
     >
-      {!!subtitle && (
-        <Text style={{ color: a(Brand.sage, 0.85), fontSize: 13 }}>
-          {subtitle}
-        </Text>
+      {back && (
+        <Pressable
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/")
+          }
+          hitSlop={10}
+        >
+          <Ionicons name="arrow-back" size={26} color="#EAF3EC" />
+        </Pressable>
       )}
-      <Text style={{ color: "#EAF3EC", fontSize: 28, fontWeight: "800" }}>
-        {title}
-      </Text>
+      <View style={{ flex: 1 }}>
+        {!!subtitle && (
+          <Text style={{ color: a(Brand.sage, 0.85), fontSize: 13 }}>
+            {subtitle}
+          </Text>
+        )}
+        <Text style={{ color: "#EAF3EC", fontSize: 28, fontWeight: "800" }}>
+          {title}
+        </Text>
+      </View>
     </View>
   );
 }
