@@ -6,9 +6,9 @@ export interface ListParams {
   search?: string;
   from?: number;
   to?: number;
-  dateFrom?: string; // e.g. "2026-12-01"
-  dateTo?: string; // e.g. "2026-12-31"
-  filters?: Record<string, string | string[]>; // e.g. { type: ["income","credit"] }
+  dateFrom?: string;
+  dateTo?: string;
+  filters?: Record<string, string | string[]>;
 }
 
 export interface CrudService<Row, Input> {
@@ -25,8 +25,9 @@ interface Options {
   table: string;
   pk?: string;
   order: Order | Order[];
-  searchColumns?: string[]; // text columns only (ilike)
-  dateColumn?: string; // column used for date-range filtering
+  searchColumns?: string[];
+  dateColumn?: string;
+  dateIsTimestamp?: boolean;
 }
 
 // Characters that would break PostgREST's or() filter syntax.
@@ -53,10 +54,16 @@ export function createService<Row, Input>(o: Options): CrudService<Row, Input> {
       if (term && o.searchColumns?.length) {
         q = q.or(o.searchColumns.map((c) => `${c}.ilike.%${term}%`).join(","));
       }
+
       if (o.dateColumn) {
         if (dateFrom) q = q.gte(o.dateColumn, dateFrom);
-        if (dateTo) q = q.lte(o.dateColumn, dateTo);
+        if (dateTo)
+          q = q.lte(
+            o.dateColumn,
+            o.dateIsTimestamp ? `${dateTo}T23:59:59.999` : dateTo,
+          );
       }
+
       if (filters) {
         for (const [col, val] of Object.entries(filters)) {
           q = Array.isArray(val) ? q.in(col, val) : q.eq(col, val);
