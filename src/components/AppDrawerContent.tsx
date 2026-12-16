@@ -51,6 +51,7 @@ export const MENU: {
   {
     title: "System",
     items: [
+      { name: "crud", label: "All records", icon: "grid-outline" },
       { name: "audit", label: "Audit history", icon: "time-outline" },
       { name: "settings", label: "Settings", icon: "settings-outline" },
     ],

@@ -29,3 +29,9 @@ export function useResponsive() {
   const contentMax = isTablet ? 960 : undefined;
   return { width, height, isTablet, s, cols, contentMax };
 }
+
+export const colors = {
+  bg: "#1F0F28", card: "#2A1634", raised: "#3A2147", border: "rgba(172,199,180,0.28)",
+  text: "#EAF3EC", sub: "rgba(234,243,236,0.65)", primary: "#4A2D59",
+  danger: "#FF8A80", ok: "#ACC7B4", warn: "#F2C879",
+};

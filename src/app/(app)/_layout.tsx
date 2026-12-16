@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Drawer } from "expo-router/drawer";
 import { useEffect } from "react";
+import { useRealtime } from "@/hooks/useRealtime";
+import { useAuth } from "@/stores/auth";
 import { Pressable, View } from "react-native";
 import AppDrawerContent, { MENU } from "../../components/AppDrawerContent";
 import { registerPushToken } from "../../lib/push";
@@ -8,6 +10,7 @@ import { colors, useResponsive } from "../../lib/theme";
 
 export default function AppLayout() {
   const { width, isTablet, s } = useResponsive();
+  useRealtime(useAuth((st) => st.session?.user.id));
   useEffect(() => {
     registerPushToken();
   }, []);
@@ -64,7 +67,7 @@ export default function AppLayout() {
         <Drawer.Screen
           key={it.name}
           name={it.name}
-          options={{ title: it.label }}
+          options={{ title: it.label, headerShown: it.name !== "crud" }}
         />
       ))}
     </Drawer>

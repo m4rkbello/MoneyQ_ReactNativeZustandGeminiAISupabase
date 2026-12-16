@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Brand, a } from "@/constants/brand";
 import { contentWidth } from "@/constants/layout";
+import { colors } from "@/lib/theme";
 
 function Glow({ size, style }: { size: number; style: ViewStyle }) {
   return (
@@ -196,6 +197,38 @@ export function ScreenHeader({
           {title}
         </Text>
       </View>
+    </View>
+  );
+}
+
+export function Btn({ label, onPress, kind, disabled, style }: {
+  label: string; onPress: () => void; kind?: string; disabled?: boolean; style?: StyleProp<ViewStyle>;
+}) {
+  const plain = kind === "ghost" || kind === "danger";
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={[{
+      padding: 12, borderRadius: 12, alignItems: "center", borderWidth: 1,
+      borderColor: colors.border, opacity: disabled ? 0.5 : 1,
+      backgroundColor: plain ? "transparent" : Brand.sage,
+    }, style]}>
+      <Text style={{ fontWeight: "700", color: kind === "danger" ? colors.danger : plain ? colors.text : Brand.aubergine }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 14 }, style]}>
+      {children}
+    </View>
+  );
+}
+
+export function Progress({ value, max }: { value: number; max: number }) {
+  const r = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;
+  return (
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.raised, overflow: "hidden", marginTop: 8 }}>
+      <View style={{ height: 8, width: `${r * 100}%`, backgroundColor: colors.ok }} />
     </View>
   );
 }
