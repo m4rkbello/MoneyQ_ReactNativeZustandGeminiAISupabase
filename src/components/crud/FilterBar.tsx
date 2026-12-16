@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
 
-import { Chip } from "@/components/glass";
+import { Chip } from "@/components/ui";
 import { Brand, a } from "@/constants/brand";
+import { PERIODS, rangeOf, type Period } from "@/lib/period";
 import type { CrudModule } from "@/modules/types";
-import { PERIODS, rangeOf, type Period } from "@/utils/period";
 
 const valid = (s: string) => s === "" || /^\d{4}-\d{2}-\d{2}$/.test(s);
 
