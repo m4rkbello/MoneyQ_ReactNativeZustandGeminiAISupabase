@@ -1,3 +1,5 @@
+import { useWindowDimensions } from "react-native";
+
 export const theme = {
   // Ambergine (deep aubergine purples)
   amber900: "#1A0A24",
@@ -17,3 +19,13 @@ export const theme = {
   glass: "rgba(255,255,255,0.08)",
   glassBorder: "rgba(255,255,255,0.18)",
 };
+
+export function useResponsive() {
+  const { width, height } = useWindowDimensions();
+  const isTablet = width >= 768;
+  const scale = Math.min(Math.max(width / 390, 0.85), 1.2);
+  const s = (n: number) => Math.round(n * scale);
+  const cols = width >= 1000 ? 3 : width >= 600 ? 2 : 1;
+  const contentMax = isTablet ? 960 : undefined;
+  return { width, height, isTablet, s, cols, contentMax };
+}
