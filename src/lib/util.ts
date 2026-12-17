@@ -18,7 +18,6 @@ export const monthStart = () => {
   return new Date(d.getFullYear(), d.getMonth(), 1).toLocaleDateString("en-CA");
 };
 
-/** Add a Postgres interval string ('1 mon', '7 days', '1 year') to a YYYY-MM-DD date. */
 export function addInterval(date: string, every: string) {
   const m = /(\d+)\s*(day|mon|year)/.exec(every || "1 mon");
   const n = m ? Number(m[1]) : 1;
