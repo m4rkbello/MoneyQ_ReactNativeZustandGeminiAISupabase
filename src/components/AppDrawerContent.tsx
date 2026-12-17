@@ -90,7 +90,7 @@ export default function AppDrawerContent(props: DrawerContentComponentProps) {
         <Text
           style={{ color: colors.text, fontSize: s(20), fontWeight: "800" }}
         >
-          Ledger
+          MoneyQ
         </Text>
         <Text style={{ color: colors.sub, fontSize: s(12) }} numberOfLines={1}>
           {email}
