@@ -44,7 +44,7 @@ export const MENU: {
   {
     title: "Smart",
     items: [
-      { name: "insights", label: "AI insights", icon: "sparkles-outline" },
+      { name: "insights", label: "MoneyQ AI", icon: "sparkles-outline" },
       { name: "chat", label: "Chat", icon: "chatbubbles-outline" },
     ],
   },
