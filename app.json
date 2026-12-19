@@ -45,7 +45,16 @@
           "color": "#00539C"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Unlock MoneyQ with Face ID" }
+      ],
+      [
+        "expo-image-picker",
+        { "cameraPermission": "Scan receipts to add expenses" }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
