@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
+import SecuritySection from "../../components/SecuritySection";
 import { Btn, Chip } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { colors, useResponsive } from "../../lib/theme";
@@ -92,6 +93,7 @@ export default function Settings() {
           ))}
         </View>
         <Btn label="Save profile" onPress={save} />
+        <SecuritySection />
       </View>
     </ScrollView>
   );
