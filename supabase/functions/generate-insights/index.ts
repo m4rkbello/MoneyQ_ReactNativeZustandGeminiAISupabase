@@ -174,6 +174,14 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: "Unauthorized" }, 401);
 
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // daily AI quota (protects the Gemini free tier); see consume_ai_quota in 0002 migration
+    const { data: allowed } = await admin.rpc("consume_ai_quota", {
+      p_user: user.id,
+      p_feature: "insights",
+      p_default_limit: Number(Deno.env.get("AI_DAILY_LIMIT") ?? 20),
+    });
+    if (allowed === false)
+      return json({ error: "Daily AI limit reached (or AI is off in settings). Try again tomorrow." }, 429);
     const { data: last } = await admin
       .from("ai_insights")
       .select("created_at")
@@ -252,6 +260,13 @@ Deno.serve(async (req) => {
       })),
     );
     if (error) return json({ error: error.message }, 500);
+
+    await admin.from("notifications").insert({
+      user_id: user.id,
+      kind: "insight",
+      title: "New MoneyQ AI insights",
+      body: insights[0].title,
+    });
 
     const { data: tokens } = await admin
       .from("push_tokens")
