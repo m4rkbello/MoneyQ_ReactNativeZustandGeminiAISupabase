@@ -31,3 +31,5 @@ Edge Functions (step 6): make the code edits in VS Code, then run the npx supaba
 Recurring transactions (step 7): go to Database → Extensions, search pg_cron and enable it. Then run the cron.schedule line in SQL Editor.
 
 Start with A to C. If something fails, send me a screenshot or the exact error, but hide any secret keys.
+
+ADDED!

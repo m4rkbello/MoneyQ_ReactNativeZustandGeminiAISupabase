@@ -5,9 +5,9 @@ import { PAGE_SIZE, type CrudService, type ListParams } from "@/services/crud";
 export type FetchMode = "initial" | "refresh" | "silent";
 
 export interface Filters {
-  since: string; // YYYY-MM-DD or ""
-  until: string; // YYYY-MM-DD or ""
-  eq: Record<string, string>; // column -> value ("" = all)
+  since: string;
+  until: string;
+  eq: Record<string, string>;
 }
 export const emptyFilters = (): Filters => ({ since: "", until: "", eq: {} });
 
